@@ -9,6 +9,7 @@
 ```bash
 npm run design:check        # 扫 miniprogram/miniprogram，一条 FAIL = 返工
 npm run mp:shots -- --check # 页面改了字段名，先对一下样例数据
+npm run mp:compile         # 用微信的编译器编一遍；先 npm i --no-save miniprogram-compiler
 ```
 
 `miniprogram/miniprogram/tokens/miniprogram.wxss` 同为原件。

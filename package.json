@@ -13,6 +13,7 @@
     "db:ping": "node src/db-cli.js ping",
     "db:migrate": "node src/db-cli.js migrate",
     "design:check": "python3 design/tools/check-design.py miniprogram/miniprogram",
+    "mp:compile": "node scripts/mp-compile.cjs",
     "mp:shots": "node scripts/mp-shots.cjs"
   },
   "dependencies": {
