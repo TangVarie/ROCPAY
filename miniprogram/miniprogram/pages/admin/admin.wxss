@@ -1,470 +1,167 @@
-/* ===== 工作台 · BYWOOD v6.3（token 与构件见 app.wxss）=====
-   底：深青证据块 = 可发额度；浅青 = 筛选口径的汇总与面板里的空态说明；白表面 = 每一步的操作面板与行表。
-   间距只取 4/8/12/16/20/24/32/48/64 ×2 rpx；控件高度：44（标签）/ 72（筛选 chip，热区 88）/ 80（次按钮）/ 88（分段与触控行）/ 96（主按钮与输入） */
+/* 工作台。共用的字、按钮、行、弹层在 app.wxss；这里只写每个标签自己的排法 */
 
-/* 导语头 */
-.head { padding: 16rpx 8rpx 24rpx; }
-.head-sub { margin-top: 16rpx; display: flex; }
+/* 一屏放完、不滚动：填金额、做卡片 */
+.pg.one { height: 100vh; min-height: 0; overflow: hidden; }
+.pg.one .btn.btn-l { flex: none; margin-top: 16rpx; }
 
-/* 标签页：通栏直角，一根发丝线 + 主色下划指示；按下只换字色（深色模式主色自动翻亮青） */
-.tabs { position: relative; display: flex; gap: 8rpx; margin: 0 -32rpx 32rpx; padding: 0 8rpx; }
-.tabs::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 1px;
-  background: var(--color-hl);
-  transform: scaleY(0.5);
-  transform-origin: 0 100%;
-}
-.tab {
-  position: relative;
-  padding: 24rpx;
-  font-size: 30rpx;
-  color: var(--color-text-light);
-  transition: color var(--duration-hover) var(--ease-out);
-}
-.tab.is-press { color: var(--color-text-dark); }
-.tab.on { color: var(--color-text-dark); font-weight: 600; }
-/* 资金异常红点：存在 FAIL/CLOSED（不含主动撤回）时挂在"记录"上，异常不能靠运营想起来去看。
-   状态语义用 danger，不借品牌色（语义色只表状态） */
-.tab-dot {
-  position: absolute;
-  top: 18rpx;
-  right: 8rpx;
-  width: 12rpx;
-  height: 12rpx;
-  border-radius: 50%; /* ok: 状态圆点本体即圆形 */
-  background: var(--color-danger);
-}
-.tab.on::after {
-  content: '';
-  position: absolute;
-  left: 24rpx; right: 24rpx; bottom: 0;
-  height: 6rpx;
-  z-index: 1;
-  background: var(--color-primary);
-}
+/* ---------- 上面那块：通栏，换底 ---------- */
+.top { flex: none; margin: 0 -40rpx; padding: 0 40rpx; transition: background-color var(--duration-lg) var(--ease-in-out); }
+.top.hero { padding-bottom: 40rpx; }
+.tabs { display: flex; margin: 0 -12rpx; padding: 8rpx 0 16rpx; }
+.tab { position: relative; display: flex; align-items: center; height: 88rpx; margin-right: 24rpx; padding: 0 12rpx; font-size: 40rpx; font-weight: 800; color: var(--color-text-light); transition: color var(--duration-sm) var(--ease-out); }
+.tab.on { color: var(--color-text-dark); }
+.tab .dot { position: absolute; top: 16rpx; right: -4rpx; margin: 0; }
+.left { min-height: 42rpx; margin-top: 16rpx; }
+.left.bad { font-weight: 700; color: var(--color-danger-deep); }
+.nil { color: var(--color-text-light); }
+.top .tank { margin-top: 24rpx; }
+.tank.paid { background: var(--color-fill); }
+.tank.paid .b { background: var(--color-field-brand); transform-origin: 0 50%; }
 
-/* 发放方式（分段）+ 一行说明 */
-.mode-seg { margin-bottom: 0; }
-.mode-note { margin: 16rpx 8rpx 24rpx; font-size: 26rpx; color: var(--color-text-light); }
+/* 记录：时间是几个字，不抢数 */
+.when { display: flex; align-items: center; margin: 0 -16rpx; }
+.when .i { display: flex; align-items: center; height: 88rpx; padding: 0 16rpx; font-size: 28rpx; color: var(--color-text-light); }
+.when .i.on { font-weight: 700; color: var(--color-text-dark); }
+.when .x { margin: 0 14rpx 0 0; }
 
-/* ===== 面板（白表面）内部版式 ===== */
-.panel + .panel { margin-top: 24rpx; }
-.prow { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
-/* 面板标题：d3 档、显示字 900 */
-.ptitle { font-size: 34rpx; line-height: 1.4; font-weight: 900; color: var(--color-text-dark); }
-.psub { margin-top: 8rpx; font-size: 26rpx; line-height: 1.6; color: var(--color-text-light); }
-.psub-em { color: var(--color-text-dark); font-weight: 600; }
-/* 标题或说明下面直接跟整行按钮：补间距 */
-.ptitle + .btn.btn-block, .psub + .btn.btn-block { margin-top: 24rpx; }
-.prow .textbtn { padding-right: 0; } /* 面板标题行的文字按钮与右缘对齐 */
-.pactions { display: flex; gap: 16rpx; }
-.center-self { text-align: center; margin-top: 8rpx; }
+/* 客户：数后面跟一句话 */
+.head { align-items: baseline; margin: 16rpx 0 32rpx; }
+.head .u { margin-left: 20rpx; font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; font-size: 34rpx; font-weight: 700; letter-spacing: 0; }
 
-/* 面板里的行（行表）：向两侧出血到面板边，按下的底色铺满整行；分隔线两侧各留 32rpx */
-.panel .row { margin-left: -32rpx; margin-right: -32rpx; padding-left: 32rpx; padding-right: 32rpx; }
-.panel .row + .row::before { left: 32rpx; right: 32rpx; }
+/* ---------- 选人 ---------- */
+.seg { flex: none; }
+.find { display: flex; align-items: center; margin-top: 24rpx; }
+.find .input { flex: 1; }
+.find .tb { flex: none; margin-right: -16rpx; }
+.tools { display: flex; align-items: center; min-height: 88rpx; margin-right: -16rpx; }
+.tools .sm { flex: 1; min-width: 0; }
+.tools.end { justify-content: flex-end; }
+.add { margin-bottom: 24rpx; padding: 24rpx; border-radius: var(--radius-container); }
+.add .input { margin-bottom: 16rpx; background: var(--color-surface); }
+.msg { margin: 16rpx 0; word-break: break-all; }
+.ls { margin: 0 -24rpx; }
+.ls .rw + .rw { margin-top: 6rpx; }
+.ls.gap { margin-top: 32rpx; }
+.rw .st { margin-left: 16rpx; }
+.rw .d.wrap { white-space: normal; word-break: break-all; }
+.rw > .dot { margin-right: 20rpx; }
+.more { margin: 16rpx auto; }
+.barpad { height: 176rpx; }
+/* 选了人才从底下上来 */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; align-items: center; padding: 16rpx 40rpx calc(16rpx + env(safe-area-inset-bottom)); border-top: 1rpx solid var(--color-border); transform: translateY(110%); visibility: hidden; transition: transform var(--duration-sm) var(--ease-in), visibility 0s linear var(--duration-sm); }
+.bar.on { transform: none; visibility: visible; transition: transform var(--duration-md) var(--ease-continuity); }
+.bar .tb { flex: none; margin-left: -16rpx; margin-right: 16rpx; }
+.bar .btn.btn-l { flex: 1; width: auto; }
 
-/* 手动添加直连客户：两个整行输入 + 整行按钮 */
-.dadd { padding: 16rpx 0 0; }
-.dadd-input { width: 100%; box-sizing: border-box; margin-bottom: 16rpx; }
-.btn.dadd-btn { margin-bottom: 8rpx; }
+/* ---------- 填金额 ---------- */
+.big .back { align-self: center; margin-left: auto; margin-right: -16rpx; letter-spacing: 0; line-height: 1.5; }
+.top .big.m:first-child, .top .big.s:first-child { padding-top: 16rpx; }
+.people { flex: 1; height: 0; min-height: 0; box-sizing: border-box; margin: 0 -40rpx; padding: 16rpx 16rpx 0; }
+.people .rw { min-height: 136rpx; }
+.people .a.nil { color: var(--color-text-light); }
+/* 看着是一行小字，点起来够高：上下多出来的高度用负边距还回去 */
+.people .note { height: 80rpx; min-height: 80rpx; line-height: 80rpx; margin: -14rpx 0 -18rpx; font-size: 26rpx; color: var(--color-text-dark); }
+.del { position: relative; margin-top: 4rpx; font-size: 26rpx; font-weight: 600; color: var(--color-text-dark); }
+.del::after { content: ''; position: absolute; left: -32rpx; right: -24rpx; top: -12rpx; bottom: -36rpx; }
+/* 出错的那行：不用青底，原因写在名字下面 */
+.rw.cur.err { background: var(--color-tint-accent); --color-text-dark: var(--p-1); --color-text-light: var(--p-3); }
+.rw.cur.err .av { background: var(--color-surface); }
+.rw .d.bad { font-weight: 600; color: var(--color-danger-deep); white-space: normal; }
+.type { width: 240rpx; height: 80rpx; min-height: 80rpx; margin: -12rpx 0; text-align: right; }
+.pad { flex: none; margin: 0 -40rpx; }
+.pg.one .pad { padding: 6rpx 34rpx; }
+.pad .k { height: 92rpx; }
+.pad.three .k { width: calc(33.33% - 12rpx); }
 
-/* 搜索 */
-.searchbar { display: flex; gap: 16rpx; margin: 24rpx 0 8rpx; }
-.searchinput { flex: 1; }
-.btn.searchbtn { flex: none; margin: 0; padding: 0 32rpx; font-size: 28rpx; }
+/* ---------- 发完之后 ---------- */
+.part { margin-top: 12rpx; }
+.fill { flex: 1; min-height: 40rpx; }
+.top + .say { margin-top: 16rpx; }
+.ways { margin: 40rpx -16rpx 0; }
+.way { padding: 32rpx; border-radius: var(--radius-container); }
+.way + .way { margin-top: 16rpx; }
+.way .h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4rpx; font-size: 34rpx; font-weight: 700; color: var(--color-text-dark); }
+.way .h .st { font-weight: 400; }
+.way .sm { word-break: break-all; }
+.way .btn.btn-m { margin-top: 24rpx; }
+.way .text { height: auto; min-height: 96rpx; margin-top: 16rpx; padding: 20rpx 24rpx; line-height: 1.5; }
+.way .text + .sm { margin-top: 12rpx; }
+.miss { margin-top: 12rpx; white-space: normal; }
+.after { display: flex; justify-content: center; margin-top: 16rpx; }
 
-/* 客户行：整行可点（勾选），按下只变底色 */
-.cust { display: flex; align-items: center; gap: 24rpx; padding-top: 24rpx; padding-bottom: 24rpx; }
-.cust-main { flex: 1; min-width: 0; }
-.cust-name { font-size: 30rpx; font-weight: 600; color: var(--color-text-dark); }
-/* 直连行副行是 openid 长串（无空格）：强制可断行，不撑破行布局 */
-.cust-sub { margin-top: 4rpx; font-size: 24rpx; color: var(--color-text-light); word-break: break-all; }
+/* ---------- 链接快发 ---------- */
+.card { display: flex; flex: 1; flex-direction: column; justify-content: center; min-height: 240rpx; padding: 24rpx 0; }
+.card .big .type { flex: 1; width: auto; margin: 0; height: 176rpx; font-size: 176rpx; text-align: left; color: var(--color-text-dark); }
+.lead { display: block; margin-top: 32rpx; font-size: 34rpx; color: var(--color-text-dark); word-break: break-all; }
+.pg.one > .input { flex: none; margin-bottom: 16rpx; }
 
-/* 面板内空态：内层浅青块（方法与说明），圆角 = 容器 − 8rpx；两行人话 + 次按钮，不放图标 */
-.pempty {
-  margin-top: 24rpx;
-  padding: 32rpx;
-  border-radius: calc(var(--radius-container) - 8rpx);
-  background: var(--color-method-inner);
-}
-.pempty-t1 { font-size: 30rpx; font-weight: 600; color: var(--color-text-dark); }
-.pempty-t2 { margin-top: 8rpx; font-size: 26rpx; line-height: 1.6; color: var(--color-text); }
-.pempty-acts { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 24rpx; }
-.btn.pempty-btn { margin: 0; }
-/* 面板内骨架行：与客户行同高，≥3 行 */
-.pskel { margin: 8rpx -32rpx 0; }
+/* ---------- 记录 ---------- */
+.quota { margin: 24rpx -16rpx 0; padding: 24rpx; border-radius: var(--radius-container); }
+.line { display: flex; align-items: center; }
+.line .in { flex: 1; min-width: 0; }
+.quota .d { display: block; font-size: 26rpx; color: var(--color-text-light); }
+.quota .a { font-size: 40rpx; font-weight: 800; line-height: 1.3; color: var(--color-text-dark); }
+.quota .btn.btn-s { margin-left: 12rpx; }
+.quota .tb { margin: 0 -16rpx 0 16rpx; }
+.type-in { margin: 24rpx 0 8rpx; }
+.type-in .input { flex: 1; }
+.type-in .btn.btn-m { flex: none; width: 184rpx; min-height: 96rpx; margin-left: 12rpx; }
+.alert { margin: 12rpx -16rpx 0; min-height: 104rpx; }
+.find .input.g-paper { background: var(--color-surface); }
+.pg.g-page .chip { background-color: var(--color-surface); }
+.pg.g-page .chip.on { background-color: var(--color-field-brand); }
+.pg.g-page .chips { margin-top: 12rpx; }
+.only { display: flex; flex-wrap: wrap; margin-top: 4rpx; }
+.cut { max-width: 320rpx; overflow: hidden; text-overflow: ellipsis; }
+.btn.btn-m.act { margin-top: 16rpx; }
+.log { margin: 16rpx -16rpx 0; padding: 12rpx; border-radius: var(--radius-container); }
+.log .rw { border-radius: calc(var(--radius-container) - 8rpx); padding: 16rpx; }
+.log .rw .a { font-size: 34rpx; }
+.log .rw .st { margin: 4rpx 0 0; }
+.day { display: block; padding: 24rpx 16rpx 8rpx; font-size: 28rpx; font-weight: 700; color: var(--color-text-dark); }
 
-/* 统一填充：行内文字按钮与 96rpx 输入框等高 */
-.fillall { display: flex; align-items: center; gap: 16rpx; margin: 24rpx 0 8rpx; }
-.fa-amt { width: 180rpx; flex: none; text-align: center; }
-.fa-note { flex: 1; }
-.fillall .textbtn { height: 96rpx; padding-right: 0; }
+/* ---------- 客户 ---------- */
+.ranks { padding-top: 16rpx; }
+.rk { padding: 24rpx 0 16rpx; }
+.rk .line { align-items: baseline; }
+.rk .no { flex: none; min-width: 48rpx; margin-right: 8rpx; font-size: 28rpx; color: var(--color-text-light); }
+.rk .t { flex: 1; min-width: 0; margin-right: 24rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 32rpx; font-weight: 600; color: var(--color-text-dark); }
+.rk .a { flex: none; font-size: 36rpx; font-weight: 800; color: var(--color-text-dark); }
+.rk .d { display: block; font-size: 26rpx; color: var(--color-text-light); }
+.bar-r { height: 24rpx; margin: 12rpx 0; overflow: hidden; border-radius: calc(var(--radius-control) - 8rpx); background: var(--color-fill); }
+.bar-r .b { height: 100%; background: var(--color-text-dark); transform-origin: 0 50%; }
+.bar-r .first { background: var(--color-field-brand); }
 
-/* 逐人行：两行——姓名 + 金额 / 备注 + 移除 */
-.frow { padding-top: 24rpx; padding-bottom: 24rpx; transition: background-color var(--duration-sm) var(--ease-out); }
-.frow-top { display: flex; align-items: center; gap: 16rpx; }
-.frow-bot { display: flex; align-items: center; gap: 16rpx; margin-top: 16rpx; }
-.frow-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 30rpx;
-  font-weight: 600;
-  color: var(--color-text-dark);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.frow-amt { width: 240rpx; flex: none; height: 88rpx; line-height: 88rpx; padding: 0 16rpx; text-align: right; font-size: 30rpx; font-weight: 700; }
-.frow-note { flex: 1; height: 88rpx; line-height: 88rpx; padding: 0 16rpx; font-size: 28rpx; }
-/* 移除：文字档、热区 88rpx；可交互元素不许用 faint（白底 ~2.1:1），用 light 档 */
-.frow-del {
-  flex: none;
-  min-width: 88rpx;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24rpx;
-  font-weight: 600;
-  color: var(--color-text-light);
-  transition: color var(--duration-hover) var(--ease-out);
-}
-.frow-del.is-press { color: var(--color-danger-deep); }
-/* 校验失败的行：危险浅底铺满整行 + 金额框描危险色，配合 pageScrollTo 定位（admin.js 依赖 .frow-err 类名） */
-.frow-err { background: var(--color-danger-tint); }
-.frow-err .frow-amt { border-color: var(--color-danger); }
+/* ---------- 员工、不是员工 ---------- */
+.rw .av.off { background: var(--color-fill); }
+.edit { flex: none; padding: 0 8rpx; font-size: 28rpx; font-weight: 600; color: var(--color-text-dark); }
+.rw .t.nil { color: var(--color-text-light); }
+.btn.btn-l.save { flex: none; margin-top: 40rpx; }
+.hold { padding-top: 48rpx; }
+.code { display: block; margin: 40rpx 0; padding: 32rpx; border-radius: var(--radius-container); background: var(--color-fill); font-size: 34rpx; line-height: 1.5; color: var(--color-text-dark); word-break: break-all; }
 
-/* 发放结果：结论是这一屏的判断。
-   全部成功 = 标志青里程碑块（青面三件套：只有墨字，d3 主句 + 墨 72% 说明）；
-   部分成功 = 白表面 + 警示记号；失败 = 白表面上的失败结论 + 逐人原因（不铺语义色底，记号用语义加深档） */
-.outcome { padding: 32rpx; border-radius: var(--radius-container); background: var(--color-field-brand); color: var(--color-ink); }
-.outcome.outcome-partial { background: var(--color-surface); color: var(--color-text-dark); }
-.outcome-mark { margin-bottom: 8rpx; }
-.outcome-t { font-size: 34rpx; line-height: 1.4; font-weight: 900; }
-.outcome-d { margin-top: 8rpx; font-size: 26rpx; line-height: 1.6; color: var(--color-ink-2); }
-.outcome-partial .outcome-d { color: var(--color-text); }
-.notice { padding: 32rpx; border-radius: var(--radius-container); background: var(--color-surface); }
-.notice-h { font-size: 34rpx; line-height: 1.4; font-weight: 900; color: var(--color-danger-deep); }
-.notice-t { font-weight: 600; }
-.notice-d { margin-top: 8rpx; font-size: 26rpx; line-height: 1.6; color: var(--color-text); }
-.outcome + .notice, .outcome + .panel, .notice + .panel { margin-top: 24rpx; }
-.reward-ok { margin: 24rpx 0; }
-.btn.result-btn { margin-top: 24rpx; }
-.btn.quick-btn { margin-top: 8rpx; }
+/* 骨架的长短 */
+.w1 { width: 420rpx; height: 48rpx; margin-bottom: 40rpx; }
+.w2 { width: 280rpx; }
+.w3 { width: 180rpx; margin-top: 16rpx; }
+.w4 { width: 120rpx; }
 
-/* 群发文案（textarea 多行：解除单行 input 的固定高度） */
-.notify-ta {
-  width: 100%;
-  height: auto;
-  min-height: 120rpx;
-  line-height: 1.6;
-  padding: 24rpx;
-  margin: 24rpx 0;
-}
-.btn.share-btn { margin-top: 24rpx; }
-
-/* 表单：标签做成与输入框等高(96rpx)的行盒，原生 input 与 view 文字的基线自然对齐 */
-.field { display: flex; align-items: center; margin: 24rpx 0; }
-.flabel {
-  width: 140rpx;
-  flex: none;
-  font-size: 28rpx;
-  font-weight: 600;
-  color: var(--color-text);
-  height: 96rpx;
-  line-height: 96rpx;
-}
-.finput { flex: 1; }
-.role-seg { flex: 1; }
-.psub.field-note { margin: -8rpx 0 0 140rpx; font-size: 24rpx; }
-.btn.staff-btn { margin-top: 8rpx; }
-
-/* ===== 记录 ===== */
-/* 可发额度 = 深青证据块：n1 剩余 + 一句口径 + 底部白 14% 线隔出两个动作 */
-.bal { margin-bottom: 24rpx; padding: 40rpx; }
-.bal-label { font-size: 26rpx; font-weight: 600; color: var(--color-on-deep-2); }
-.bal-num { margin-top: 16rpx; color: var(--color-on-deep); }
-.bal-sub { margin-top: 16rpx; font-size: 24rpx; line-height: 1.6; color: var(--color-on-deep-2); }
-/* 剩余告罄/超支：深青块里不加第三种颜色，告警全由 bal-sub 的文案承担 */
-.bal-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 16rpx;
-  margin-top: 32rpx;
-  padding-top: 24rpx;
-  border-top: 1px solid var(--color-line-on-deep);
-}
-.btn.bal-btn { margin: 0; }
-
-/* 充值/校准输入面板 */
-.quota-panel { margin-bottom: 24rpx; }
-.quota-row { display: flex; gap: 16rpx; margin-top: 24rpx; }
-.quota-input { flex: 1; }
-.btn.quota-btn { flex: none; margin: 0; padding: 0 32rpx; font-size: 28rpx; }
-
-/* 台账搜索条：与筛选 chips 同区 */
-.rec-search { margin: 0 0 16rpx; }
-
-/* 筛选 chips（构件见 app.wxss .chip）：行间距交给 chip 的透明边 */
-.chips { display: flex; flex-wrap: wrap; gap: 0 16rpx; margin-bottom: 8rpx; }
-/* 状态筛选：一行横滑，出血到屏幕边（抵消页边距 32rpx），末尾垫一块补回右侧留白
-   （横向 scroll-view 的右 padding 在部分机型不生效，用占位块最稳） */
-.fscroll { display: flex; flex-direction: row; white-space: nowrap; margin: 0 -32rpx; padding-left: 32rpx; box-sizing: border-box; }
-.fscroll .chip { flex: none; margin-right: 16rpx; }
-.fscroll-end { flex: none; width: 16rpx; height: 2rpx; }
-/* 生效中的附加筛选（单人/批次/关键词/月份）：主色 chip + 一个画出来的 ×，点一下清除 */
-.chip.chip-x { display: flex; align-items: center; justify-content: center; gap: 12rpx; min-width: 40rpx; }
-.ic-x { position: relative; width: 22rpx; height: 22rpx; flex: none; }
-.ic-x::before, .ic-x::after {
-  content: '';
-  position: absolute;
-  left: 50%; top: 50%;
-  width: 26rpx;
-  height: 3rpx;
-  background: currentColor;
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-.ic-x::after { transform: translate(-50%, -50%) rotate(-45deg); }
-
-/* 操作行：失败筛选下的「标记已处理」、批次视图的「整批撤回」 */
-.alert-actions { display: flex; justify-content: flex-end; margin: -8rpx 0 8rpx; }
-.batch-actions { display: flex; justify-content: flex-end; margin: -8rpx 0 16rpx; }
-
-/* 汇总 = 浅青块（方法与范围）：合计与两个在途数都是 n2（上方额度块的 n1 是这页唯一的主数字）+ 一行口径 */
-.stats { margin: 16rpx 0 24rpx; padding: 32rpx; }
-.stats-top { display: flex; align-items: baseline; justify-content: space-between; gap: 24rpx; }
-.sm-label { min-width: 0; font-size: 26rpx; font-weight: 600; color: var(--color-text); }
-.sm-num { flex: none; color: var(--color-text-dark); }
-.sm-sub { margin-top: 8rpx; font-size: 24rpx; line-height: 1.6; color: var(--color-text); }
-.stat-pair { display: flex; margin-top: 24rpx; padding-top: 24rpx; border-top: 1px solid var(--color-hl); }
-.stat-cell { flex: 1; }
-.stat-cell + .stat-cell { padding-left: 32rpx; border-left: 1px solid var(--color-hl); }
-.smm-label { font-size: 24rpx; color: var(--color-text); }
-.smm-num { margin-top: 4rpx; color: var(--color-text-dark); }
-
-/* 记录行（行表）：每行固定两层（左：金额客户 / 备注；右：时间状态 / 操作），顶端对齐，所有行同高；
-   备注过长单行省略，全文在点行弹出的详情里 */
-.rec {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24rpx;
-  padding: 28rpx 32rpx;
-}
-.rec-l { flex: 1; min-width: 0; }
-.rec-line1 { display: flex; align-items: baseline; gap: 16rpx; min-width: 0; }
-.rec-amt { flex: none; color: var(--color-text-dark); }
-/* 客户名 = 单人往来入口：主色示意可点，点击后台账只看这个人；两个字的名字也给满 88rpx 宽热区 */
-.rec-who {
-  min-width: 88rpx;
-  box-sizing: border-box;
-  padding: 26rpx 8rpx;
-  margin: -26rpx -8rpx;
-  font-size: 26rpx;
-  font-weight: 600;
-  color: var(--color-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color var(--duration-hover) var(--ease-out);
-}
-.rec-who.is-press { color: var(--color-primary-dark); }
-.rec-remark { margin-top: 8rpx; font-size: 24rpx; color: var(--color-text-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rec-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8rpx; }
-/* 第一层与左侧金额行同高（n2 34rpx × 1.3 ≈ 44rpx），时间和状态并排垂直居中 */
-.rec-meta { display: flex; align-items: center; gap: 16rpx; height: 44rpx; }
-.rec-time { font-size: 24rpx; color: var(--color-text-light); }
-/* 行内操作：字 24rpx，靠内边距撑到 88rpx 热区、负外边距抵回去，行高不变；
-   两个操作之间留 40rpx，左右各外扩 20rpx 后正好不重叠（撤回是危险动作，不能和查看本批抢点） */
-.rec-acts { display: flex; align-items: center; gap: 40rpx; }
-.rec-batch, .rec-revoke { font-size: 24rpx; font-weight: 600; padding: 28rpx 20rpx; margin: -28rpx -20rpx; transition: color var(--duration-hover) var(--ease-out); }
-.rec-batch { color: var(--color-primary); }
-.rec-batch.is-press { color: var(--color-primary-dark); }
-.rec-revoke { color: var(--color-danger-deep); }
-.rec-revoke.is-press { color: var(--color-danger); }
-.loadmore { margin-top: 8rpx; }
-/* 列表骨架：放在同一张白卡里 */
-.list-skel .sk-row { padding: 28rpx 32rpx; }
-
-/* ===== 客户（等级总榜） ===== */
-/* 标签页下方的章节头不再画顶线（上面已有标签页的线） */
-.sec.sec-flat { padding-top: 0; border-top: 0; }
-.lvchips { margin-top: 16rpx; }
-.lvchip-n { margin-left: 8rpx; opacity: 0.72; }
-.rk { display: flex; align-items: center; gap: 24rpx; padding: 28rpx 32rpx; }
-.rk-no { width: 48rpx; flex: none; text-align: center; color: var(--color-text-light); }
-.rk-top { color: var(--color-primary); } /* 前三名主色 */
-.rk-main { flex: 1; min-width: 0; }
-.rk-name { display: flex; align-items: center; gap: 16rpx; flex-wrap: wrap; font-size: 30rpx; font-weight: 600; color: var(--color-text-dark); }
-.rk-sub { margin-top: 4rpx; font-size: 24rpx; color: var(--color-text-light); }
-.rk-amt { flex: none; color: var(--color-text-dark); }
-
-/* ===== 员工 ===== */
-.staff {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-  padding-top: 24rpx;
-  padding-bottom: 24rpx;
-}
-.staff-l { flex: 1; min-width: 0; transition: opacity var(--duration-press) var(--ease-out); }
-.staff-l.is-press { opacity: 0.6; }
-.staff-name { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; font-size: 30rpx; font-weight: 600; color: var(--color-text-dark); }
-.staff-oid { margin-top: 4rpx; font-size: 24rpx; color: var(--color-text-light); word-break: break-all; }
-/* 员工行操作列：编辑 / 停用|启用 / 移除 */
-.staff-actions { flex: none; display: flex; align-items: center; }
-.textbtn.staff-act { font-size: 26rpx; padding: 0 8rpx; }
-
-/* ===== 非管理员：openid（内层块，圆角 = 容器 − 8rpx） ===== */
-.openid-panel { margin-top: 24rpx; }
-.openid-row {
-  display: flex;
-  align-items: center;
-  gap: 24rpx;
-  background: var(--color-fill);
-  border-radius: calc(var(--radius-container) - 8rpx);
-  padding: 24rpx;
-}
-.openid-text { flex: 1; word-break: break-all; font-size: 24rpx; color: var(--color-text); }
-.openid-copy { flex: none; font-size: 26rpx; font-weight: 600; color: var(--color-primary); padding: 26rpx 24rpx; margin: -18rpx -8rpx -18rpx 0; transition: color var(--duration-hover) var(--ease-out); }
-.openid-copy.is-press { color: var(--color-primary-dark); }
-
-/* ===== 定向发放四步任务流 ===== */
-/* 步骤条：分段进度条（构件见 app.wxss .stepbar），画布上用主色 */
-.stepbar.steps { margin: 16rpx 0 32rpx; }
-
-/* 底部固定操作栏：通栏直角，表面色 + 顶部发丝线，避开安全区；有它时页面底部垫高，不盖住最后一行 */
-.page.page-bar { padding-bottom: calc(176rpx + env(safe-area-inset-bottom)); }
-.actionbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
-  background: var(--color-surface);
-  box-sizing: border-box;
-}
-.actionbar::before {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; top: 0;
-  height: 1px;
-  background: var(--color-border);
-  transform: scaleY(0.5);
-  transform-origin: 0 0;
-}
-.ab-info { flex: 1; min-width: 0; font-size: 26rpx; color: var(--color-text); }
-.ab-strong { font-size: 34rpx; font-weight: 700; color: var(--color-text-dark); }
-.btn.ab-btn { flex: none; margin: 0; padding: 0 32rpx; }
-.actionbar .textbtn { flex: none; }
-.ab-over { justify-content: flex-end; width: 100%; font-size: 26rpx; } /* 超额度：禁用按钮旁边一句为什么 */
-
-/* 复核：一屏一句判断 = 合计（n1）；人数与笔数 n2；拆单/额度/警示随后，逐人明细在下 */
-.rv-sum { margin: 32rpx 0 8rpx; }
-.rv-k { font-size: 24rpx; color: var(--color-text-light); }
-.rv-total { margin-top: 8rpx; color: var(--color-text-dark); }
-.rv-cells { display: flex; gap: 48rpx; margin-top: 24rpx; }
-.rv-v { margin-top: 4rpx; color: var(--color-text-dark); }
-.rv-line { margin-top: 16rpx; font-size: 26rpx; line-height: 1.6; color: var(--color-text); }
-.rv-em { color: var(--color-text-dark); font-weight: 600; }
-.rv-sub { margin-top: 8rpx; padding-left: 24rpx; font-size: 24rpx; color: var(--color-text-light); }
-.rv-warn { margin-top: 16rpx; }
-.rv-list { margin-top: 24rpx; }
-.rv-row { padding-top: 24rpx; padding-bottom: 24rpx; }
-.rv-row-top { display: flex; justify-content: space-between; gap: 16rpx; font-size: 30rpx; color: var(--color-text-dark); }
-.rv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-amt { flex: none; font-weight: 700; }
-.rv-note { margin-top: 4rpx; font-size: 24rpx; color: var(--color-text-light); }
-
-/* 通知结果分类：一类一行（行表：标签 + 尾值 / 说明） */
-.nsum { margin: 24rpx 0 0; }
-.nsum-row { padding-top: 24rpx; padding-bottom: 24rpx; }
-.nsum-h { display: flex; justify-content: space-between; font-size: 30rpx; font-weight: 600; color: var(--color-text-dark); }
-.nsum-d { margin-top: 8rpx; font-size: 24rpx; line-height: 1.6; color: var(--color-text-light); }
-.t-danger { color: var(--color-danger-deep); }
-
-/* ===== 记录详情抽屉 ===== */
-/* 遮罩：深色画布色 48%，深浅两种模式都压暗底层 */
-.sheet-mask {
-  position: fixed;
-  left: 0; right: 0; top: 0; bottom: 0;
-  z-index: 40;
-  background: var(--color-scrim);
-  animation: maskIn var(--duration-md) var(--ease-out);
-}
-@keyframes maskIn { from { opacity: 0; } to { opacity: 1; } }
-/* 抽屉从底边滑入（共享元素曲线），贴着底边的那一侧不圆；无阴影，层次交给遮罩 */
-.sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 41;
-  max-height: 80vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--color-surface);
-  border-radius: var(--radius-container) var(--radius-container) 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
-  box-sizing: border-box;
-  animation: sheetFade var(--duration-sm) var(--ease-out), sheetIn var(--duration-md) var(--ease-continuity);
-}
-@keyframes sheetFade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes sheetIn {
-  from { transform: translateY(48rpx); }
-  to { transform: translateY(0); }
-}
-.sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 24rpx 32rpx 8rpx; }
-.sheet-head .textbtn { padding-right: 0; }
-.sheet-title { font-size: 34rpx; font-weight: 900; color: var(--color-text-dark); }
-.sheet-body { flex: 1; overflow-y: auto; padding: 0 32rpx 24rpx; }
-.sh-amt { display: flex; align-items: center; gap: 24rpx; margin-top: 8rpx; }
-.sh-amt-v { color: var(--color-text-dark); } /* n1：抽屉盖住整页，这一笔的金额是抽屉里唯一的主数字 */
-/* 下一步：内层浅青块（方法与说明），圆角 = 容器 − 8rpx */
-.sh-next {
-  margin: 16rpx 0 8rpx;
-  padding: 20rpx 24rpx;
-  border-radius: calc(var(--radius-container) - 8rpx);
-  background: var(--color-method-inner);
-  font-size: 26rpx;
-  line-height: 1.6;
-  color: var(--color-text-dark);
-}
-.sh-kv { position: relative; display: flex; align-items: baseline; gap: 16rpx; padding: 18rpx 0; font-size: 26rpx; }
-.sh-kv + .sh-kv::before {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; top: 0;
-  height: 1px;
-  background: var(--color-hl);
-  transform: scaleY(0.5);
-  transform-origin: 0 0;
-}
-.sh-k { flex: none; width: 140rpx; color: var(--color-text-light); }
-.sh-v { flex: 1; min-width: 0; word-break: break-all; color: var(--color-text-dark); }
-.sh-copy { flex: none; padding: 26rpx 0 26rpx 36rpx; margin: -26rpx 0 -26rpx -20rpx; font-weight: 600; color: var(--color-primary); transition: color var(--duration-hover) var(--ease-out); }
-.sh-copy.is-press { color: var(--color-primary-dark); }
-.sheet-acts { position: relative; display: flex; gap: 16rpx; padding: 16rpx 32rpx 24rpx; }
-.sheet-acts::before {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; top: 0;
-  height: 1px;
-  background: var(--color-border);
-  transform: scaleY(0.5);
-  transform-origin: 0 0;
-}
-.btn.sh-btn { flex: 1; margin: 0; padding: 0 16rpx; }
-@media (prefers-reduced-motion: reduce) {
-  .sheet { animation: sheetFade 150ms var(--ease-out); }
-  .sheet-mask { animation: maskIn 150ms var(--ease-out); }
-}
+/* ---------- 弹层里面 ---------- */
+.warn { display: flex; align-items: baseline; margin-bottom: 16rpx; font-size: 28rpx; font-weight: 600; line-height: 1.5; color: var(--color-text-dark); }
+.warn.soft { font-weight: 400; }
+.warn .dot { margin-right: 16rpx; }
+.sheet .h + .warn { margin-top: 20rpx; }
+.sheet .warn + .roll { margin-top: 0; }
+/* 钉在按钮上方的几行 */
+.sheet .roll + .kv { margin-top: -24rpx; border-top: 1rpx solid var(--color-border); }
+.sheet .btn.btn-l { flex: none; margin-top: 24rpx; }
+.kv .who-k { flex: 1; min-width: 0; }
+.kv .who-k .t { display: block; font-size: 30rpx; font-weight: 600; color: var(--color-text-dark); word-break: break-all; }
+.kv .d { display: block; font-size: 26rpx; font-weight: 400; color: var(--color-text-light); }
+.kv .who-k + .v { flex: none; font-size: 32rpx; font-weight: 700; }
+.sheet .after { margin: 8rpx 0 -24rpx; }
+.one-top { display: flex; align-items: center; justify-content: space-between; }
+.next { margin: 8rpx 0 16rpx; }
+.acts { display: flex; }
+.acts .btn.btn-m { flex: 1; width: auto; margin: 0; padding: 12rpx 8rpx; }
+.acts .btn + .btn.btn-m { margin-left: 12rpx; }

@@ -1,7 +1,6 @@
 {
   "usingComponents": {
-    "splash": "/components/splash/splash",
-    "state-view": "/components/state-view/state-view"
+    "splash": "/components/splash/splash"
   },
   "navigationBarTitleText": "领取奖励",
   "enablePullDownRefresh": true,

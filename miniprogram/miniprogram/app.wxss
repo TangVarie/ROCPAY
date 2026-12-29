@@ -1,475 +1,236 @@
 /* ============================================================
-   BYWOOD 设计系统 v6.3（DESIGN.md + scenarios/04-miniprogram.md + CRAFT.md / CRAFT-UI.md）· 色板 v5.1
-   语法：四种底就是四种角色，七个字级，两种数字，一张构件清单，一组按角色选的动效。
-   - 底（小程序以「块」出现，画布 + 表面组织界面）：
-       深青 deep = 证据（可发额度、待领奖励）· 浅青 tint = 方法与范围（筛选口径、空态说明）
-       标志青 field = 承诺与里程碑（到账、开屏；青面三件套：青底、墨字、墨版标志）· 白表面 = 判断与操作
-   - 形状（v6.3 线上线）：容器 24rpx（--radius-container）、控件 16rpx（--radius-control），嵌一层减 8rpx；
-       通栏的栏（底部操作栏、Tab 栏）、行表的行、进度与轮尺直角；圆形本体（状态点、编号圆）例外
-   - 字：d1 56 · d3 34 · lede 42 · body 30 · sm 26 · mi 24 · n1 80 · n2 34（rpx）；粗细只用两端：
-       显示字 900/800，正文与注 400，标签与行表头 600–700
-   - 动效：曲线与时长只取 token（--ease-* / --duration-*）；按下 = scale(.97) + 底色同时变，用 hover-class="is-press"
-       （不用基础库默认的 button-hover）；不写默认 ease、不写 transition: all、不动布局属性
-   - 不做：阴影、渐变（骨架除外）、毛玻璃、emoji、没有信息的装饰
+   BYWOOD 线上设计 v7.1 · 小程序
+   颜色、圆角、曲线只读 tokens/miniprogram.wxss（设计系统原件，未改一字，升级整份覆盖）。
+   这里放两个页面共用的：换底、大数、山形、按钮、行、输入、选择、状态、弹层、数字键盘。
+   页面自己的 wxss 只写那一页特有的排法。
 
-   token 来源：tokens/miniprogram.wxss = 设计系统包 v6.3 原件（未改一字；升级整份覆盖）。
-   这里只放 kit 没有的本项目扩展 token 与构件；深色模式：app.json darkmode:true + theme.json 管导航栏，
-   token 翻转在 tokens/miniprogram.wxss 与下方扩展块各自的 @media 里。
-   交付前跑 npm run design:check（design/tools/check-design.py v4.2 同为原件）。
+   三条管着所有写法：
+   - 一屏只有一件最重要的事，面积最大、颜色最重；底色跟着状态走
+   - 选中 = 青底墨字；要按 = 墨底白字；要处理 = 亮橘标记。三样不换着用
+   - 正常的安静，不正常的才出声
+   写 rpx（= 设计稿 px × 2）。交付前跑 npm run design:check
    ============================================================ */
 @import "tokens/miniprogram.wxss";
 
 page {
-  /* ---- 四种底的搭档（palette.json grounds）：组件不写自己的颜色，只读所在底的变量 ---- */
-  /* 深青：证据。两模式同值（深色模式下仍是一块深青，不翻成亮青） */
-  --color-deep: #16413f;
-  --color-on-deep: #ffffff;                       /* c1 11.3:1 */
-  --color-on-deep-2: rgba(255, 255, 255, 0.72);   /* c2 正文 */
-  --color-on-deep-3: rgba(255, 255, 255, 0.55);   /* c3 注 */
-  --color-line-on-deep: rgba(255, 255, 255, 0.14);
-  /* 标志青：承诺与里程碑。青面两模式同值，墨字也不翻转 */
-  --color-ink: rgba(0, 0, 0, 0.9);                /* c1 10.5:1 */
-  --color-ink-2: rgba(0, 0, 0, 0.72);             /* c2 */
-  --color-ink-3: rgba(0, 0, 0, 0.6);              /* c3 */
-  --color-line-on-field: rgba(0, 0, 0, 0.14);
-  /* 白表面 / 浅青上的线：发丝线带一点青，不用纯灰；强线给章节头顶线 */
-  --color-hl: rgba(22, 65, 63, 0.16);
-  --color-hl-strong: rgba(22, 65, 63, 0.6);
-  /* 浅青（方法与说明）块的底：亮色 = 浅青；深色模式下 kit 的浅青 #163b39 与深青证据块 #16413f 只差 1.08:1、
-     读成两块一样的证据，所以深色模式改用表面色 + 发丝线框（面板里的内层块用填充底），见下方 @media */
-  --color-method: var(--color-tint-primary);
-  --color-method-inner: var(--color-tint-primary);
-  --color-method-line: transparent;
-  /* 遮罩：取深色画布色 48% */
-  --color-scrim: rgba(15, 19, 24, 0.48);
-
-  /* ---- 语义：kit 自带 --color-*-deep 与 on-danger；这里补按下态与浅底 ---- */
-  --color-danger-dark: #b02330; /* 危险按钮按下态 */
-  --color-success-tint: rgba(0, 181, 120, 0.1);
-  --color-warning-tint: rgba(255, 143, 31, 0.1);
-  --color-danger-tint: rgba(217, 43, 60, 0.1);
-  /* 有信息的小字（时间、失败原因、编号）一律用 kit 的 light(0.55)：浅灰底 4.7:1；
-     faint(0.3) 白底仅 ~2.1:1，只许用于占位符与纯装饰 */
-
-  /* 数字字体：只用系统栈（小程序不加载网络字体）——DIN(iOS)/Bahnschrift(Win) + 主流安卓厂商字体 */
-  --font-num: 'DIN Alternate', 'Bahnschrift', 'MiSans', 'HarmonyOS Sans SC', 'OPPO Sans', 'vivo Sans', 'Roboto Condensed', 'Helvetica Neue', sans-serif;
-
-  line-height: 1.6; /* 背景/文字色/字体/字号由 kit 的 page 规则给 */
-}
-
-/* 页容器：屏幕留边 32rpx（16px） */
-.page {
-  padding: 24rpx 32rpx calc(64rpx + env(safe-area-inset-bottom));
-  box-sizing: border-box;
-}
-
-/* ============================================================
-   字：七个字级 + 两级数字（DESIGN §三，小程序 rpx 列）
-   ============================================================ */
-.t-d1 { font-size: 56rpx; line-height: 1.3; font-weight: 900; color: var(--color-text-dark); }
-.t-d3 { font-size: 34rpx; line-height: 1.4; font-weight: 900; color: var(--color-text-dark); }
-.t-sm { font-size: 26rpx; line-height: 1.6; }
-.t-mi { font-size: 24rpx; line-height: 1.6; color: var(--color-text-light); }
-/* 文字色阶（kit 的 .t-* 是字号档，这几档只管颜色） */
-.t-dark { color: var(--color-text-dark); }
-.t-light { color: var(--color-text-light); }
-
-/* 数字：系统数字栈 + 等宽；字重跟随所在文字（时间戳、openid 也标 .num 取等宽） */
-.num {
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums lining-nums;
-  font-weight: inherit;
-}
-/* n1 主数字（40px 档）：800，紧字距；单位跟着数字走——显示字 0.4em、紧贴数字 */
-.n1 { font-family: var(--font-num); font-variant-numeric: tabular-nums lining-nums; font-size: 80rpx; font-weight: 800; line-height: 1.1; letter-spacing: -1rpx; white-space: nowrap; }
-.n2 { font-family: var(--font-num); font-variant-numeric: tabular-nums lining-nums; font-size: 34rpx; font-weight: 700; line-height: 1.3; white-space: nowrap; }
-.unit { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; font-size: 0.4em; font-weight: 900; letter-spacing: 0; margin-right: 4rpx; }
-
-/* 编辑导语（lede 42rpx）：基色注档，重点词主字 600 */
-.lede {
-  font-size: 42rpx;
-  line-height: 1.55;
-  font-weight: 400;
-  color: var(--color-text-light);
-}
-.lede .em { color: var(--color-text-dark); font-weight: 600; }
-
-/* 章节头（构件 #1 的界面版）：强线顶线 + d3 主句（+ 右侧一个尾值或文字链）+ 一行说明 */
-.sec {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 24rpx;
-  padding-top: 24rpx;
-  border-top: 1px solid var(--color-hl-strong);
-}
-.sec-t { font-size: 34rpx; line-height: 1.4; font-weight: 900; color: var(--color-text-dark); }
-.sec-v { flex: none; font-size: 26rpx; color: var(--color-text-light); }
-.sec-note { margin-top: 8rpx; font-size: 26rpx; line-height: 1.6; color: var(--color-text-light); }
-
-/* ============================================================
-   块与面板：四种底以块出现；容器 24rpx 圆角，无阴影无描边——画布比表面深一档，白块自己成形
-   ============================================================ */
-.block { border-radius: var(--radius-container); padding: 32rpx; box-sizing: border-box; }
-/* 深青证据块：白字三档、白 14% 线；块里的按钮是标志青底墨字 */
-.block-deep { background: var(--color-deep); color: var(--color-on-deep-2); }
-/* 标志青承诺块（青面三件套）：墨字三档；不放白字、赭石、青色山形 */
-.field-brand { background: var(--color-field-brand); color: var(--color-ink); }
-/* 白表面：判断与操作 */
-.panel {
-  background: var(--color-surface);
-  border-radius: var(--radius-container);
-  padding: 32rpx;
-  box-sizing: border-box;
-}
-/* 浅青：方法与范围（空态说明、筛选口径） */
-.tint { background: var(--color-method); border: 1px solid var(--color-method-line); }
-
-/* ============================================================
-   行表（构件 #5）：收进一张圆角白卡，行间发丝线（左缩 32rpx），整行可点时按下只变底色
-   ============================================================ */
-.rows { background: var(--color-surface); border-radius: var(--radius-container); overflow: hidden; }
-.row { position: relative; transition: background-color var(--duration-press) var(--ease-out); }
-.row + .row::before {
-  content: '';
-  position: absolute;
-  left: 32rpx; right: 0; top: 0;
-  height: 1px;
-  background: var(--color-hl);
-  transform: scaleY(0.5);
-  transform-origin: 0 0;
-}
-.row.is-press { background: var(--color-fill); }
-/* 面板里的行（面板自带内边距）：分隔线不缩进 */
-.panel .row + .row::before { left: 0; }
-
-/* ============================================================
-   按钮（构件 #14）：96rpx / 80rpx 两档（底部操作栏、块内次动作用 80，块里的小按钮 72）
-   ============================================================ */
-.btn {
-  position: relative;
-  height: 96rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: normal;
-  border-radius: var(--radius-control);
-  text-align: center;
-  white-space: nowrap;
-  transition: transform var(--duration-press) var(--ease-out), background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out);
-}
-/* 【真机坑】app.json 开了 "style": "v2"，基础库给原生 button 一套 WeUI 默认样式，其中
-   button:not([size=mini]) { width: 184px; margin: 0 auto; padding: 8px 24px; font-size: 17px; font-weight: 700 }
-   的权重是 (0,1,1)，比单个类名 (0,1,0) 高：真机上 .btn-block 的 width:100% 不生效，整行按钮缩成 184px 居中。
-   所以按钮的几何样式（宽、左右外边距、内边距、字号、字重、行高）一律写成两个类名或带 :not([size='mini'])，
-   权重 (0,2,0) 才压得住；颜色照常写单个类名。禁用态默认也有一条更高权重的灰字，见下方 [disabled] */
-.btn:not([size='mini']) {
-  width: auto;
-  margin-left: 0;
-  margin-right: 0;
-  padding: 0 32rpx;
-  font-size: 30rpx;
-  font-weight: 700;
-  line-height: normal;
-}
-.btn::after { border: none; }
-/* 次一档 80rpx（40px）：底部操作栏、面板里的次动作 */
-.btn.btn-md { height: 80rpx; font-size: 28rpx; font-weight: 600; }
-/* 块里的小按钮 72rpx（36px）：热区由伪元素向外扩到 88rpx */
-.btn.btn-sm { height: 72rpx; padding: 0 28rpx; font-size: 26rpx; font-weight: 600; overflow: visible; }
-.btn.btn-sm::before { content: ''; position: absolute; left: 0; right: 0; top: -8rpx; bottom: -8rpx; }
-/* 按下：位置（缩放）与底色一起变（CRAFT §二）；基础库默认 hover 态在 WXML 里用 hover-class="is-press" 替掉 */
-.btn.is-press { transform: scale(0.97); }
-
-/* 主按钮：主色底，字随 --color-on-primary（亮色白 / 深色墨，kit v5.7.1） */
-.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
-.btn-primary.is-press { background: var(--color-primary-dark); }
-/* 次按钮：填充底 */
-.btn-secondary { background: var(--color-fill); color: var(--color-text-dark); }
-.btn-secondary.is-press { background: var(--color-border); }
-/* 危险按钮：深色模式危险色是浅色填充，压墨字（kit --color-on-danger） */
-.btn-danger { background: var(--color-danger); color: var(--color-on-danger); }
-.btn-danger.is-press { background: var(--color-danger-dark); }
-/* 安静的危险动作（抽屉里的撤回，点了还有确认弹窗）：填充底 + 危险加深档字，不做全场最响的那颗按钮 */
-.btn-danger-quiet { background: var(--color-fill); color: var(--color-danger-deep); }
-.btn-danger-quiet.is-press { background: var(--color-danger-tint); }
-/* 深青块上的按钮：标志青底墨字，按下白底（grounds.deep.button） */
-.btn-on-deep { background: var(--color-field-brand); color: var(--color-ink); }
-.btn-on-deep.is-press { background: var(--color-on-deep); }
-/* 深青块上的次动作：透明底白字，按下白 14% */
-.btn-ghost-on-deep { background: transparent; color: var(--color-on-deep); }
-.btn-ghost-on-deep.is-press { background: var(--color-line-on-deep); }
-/* 禁用：灰底淡字、无按下。文字用 light 档而非 faint——加载中的按钮文案（"确认发放 3 人"）是信息。
-   三个选择器权重，压过基础库默认的禁用灰字 */
-.btn.btn-primary[disabled], .btn.btn-secondary[disabled], .btn.btn-danger[disabled] { background: var(--color-fill); color: var(--color-text-light); transform: none; }
-/* 整行按钮：系统字体放大时长标签会折行，固定高度会把字裁掉——
-   改最小高度 + 内边距，单行时仍是 96rpx，折行时按钮自己撑高 */
-.btn.btn-block {
-  width: 100%;
-  height: auto;
-  min-height: 96rpx;
-  padding: 16rpx 24rpx;
-  box-sizing: border-box;
-  white-space: normal;
-}
-
-/* 文字按钮：主色 600，热区 88rpx 由内边距保证；按下换加深档 */
-.textbtn {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: var(--color-primary);
-  padding: 0 16rpx;
-  min-width: 88rpx;
-  min-height: 88rpx;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color var(--duration-hover) var(--ease-out);
-}
-.textbtn.is-press { color: var(--color-primary-dark); }
-.textbtn-plain { color: var(--color-text-light); }
-.textbtn-plain.is-press { color: var(--color-text-dark); }
-.textbtn-danger { color: var(--color-danger-deep); }
-.textbtn-danger.is-press { color: var(--color-danger); }
-
-/* ============================================================
-   选择控件（CRAFT-UI §九）
-   ============================================================ */
-/* 分段：2–5 个短选项、只能选一个（发放方式、员工角色）。轨填充底，滑块是表面色 + 发丝线，
-   在项之间移动 200ms ease-in-out；滑块圆角 = 控件 − 内边距（内件档） */
-.seg {
-  position: relative;
-  display: flex;
-  height: 88rpx;
-  padding: 8rpx;
-  box-sizing: border-box;
-  border-radius: var(--radius-control);
-  background: var(--color-fill);
-}
-.seg-k {
-  position: absolute;
-  top: 8rpx;
-  bottom: 8rpx;
-  left: 8rpx;
-  width: calc((100% - 16rpx) / 2);
-  box-sizing: border-box;
-  border-radius: calc(var(--radius-control) - 8rpx);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  transition: transform var(--duration-sm) var(--ease-in-out);
-}
-.seg-k.at-1 { transform: translateX(100%); }
-.seg-i {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  font-weight: 600;
-  color: var(--color-text-light);
-  transition: color var(--duration-sm) var(--ease-out);
-}
-.seg-i.on { color: var(--color-text-dark); }
-.seg-i.is-press { color: var(--color-text-dark); }
-
-/* 筛选 chips：看上去 72rpx 高，能点 88rpx——上下各 8rpx 透明边框，底色只铺到 padding 盒 */
-.chip {
-  height: 72rpx;
-  line-height: 72rpx;
-  padding: 0 28rpx;
-  border-top: 8rpx solid transparent;
-  border-bottom: 8rpx solid transparent;
-  box-sizing: content-box;
-  background-clip: padding-box;
-  border-radius: var(--radius-control);
-  font-size: 26rpx;
-  font-weight: 600;
-  background-color: var(--color-fill); /* 只写 color：background 简写会重置上面的 clip */
-  color: var(--color-text);
-  white-space: nowrap;
-  transition: transform var(--duration-press) var(--ease-out), background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out);
-}
-.chip.on { background-color: var(--color-primary); color: var(--color-on-primary); }
-.chip.is-press { transform: scale(0.97); }
-
-/* 复选：40rpx、内件圆角；选中主色填充 + --color-on-primary 的勾（深色模式亮青底上白勾只有 2.11:1） */
-.cb {
-  width: 40rpx;
-  height: 40rpx;
-  flex: none;
-  border: 3rpx solid var(--color-text-light);
-  border-radius: calc(var(--radius-control) - 8rpx);
-  box-sizing: border-box;
-  position: relative;
-  transition: background-color var(--duration-hover) var(--ease-out), border-color var(--duration-hover) var(--ease-out);
-}
-.cb.on { background: var(--color-primary); border-color: var(--color-primary); }
-.cb::after {
-  content: '';
-  position: absolute;
-  left: 50%; top: 50%;
-  width: 18rpx; height: 9rpx;
-  border-left: 4rpx solid var(--color-on-primary);
-  border-bottom: 4rpx solid var(--color-on-primary);
-  /* transform 居中代替硬坐标：rpx 取整在不同机型上不会再偏心 */
-  transform: translate(-50%, -65%) rotate(-45deg) scale(0);
-  transition: transform var(--duration-sm) var(--ease-overshoot);
-}
-.cb.on::after { transform: translate(-50%, -65%) rotate(-45deg) scale(1); }
-
-/* ============================================================
-   输入：控件圆角 + 强描边 + 96rpx。小程序 input 是原生组件：必须给固定 height（并配 line-height）
-   ============================================================ */
-.input {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong); /* 物理像素，避免 1rpx 在部分机型被吞 */
-  border-radius: var(--radius-control);
-  height: 96rpx;
-  line-height: 96rpx;
-  padding: 0 24rpx;
-  font-size: 30rpx;
-  color: var(--color-text-dark);
-  box-sizing: border-box;
-  min-width: 0; /* 在 flex 行里允许正确收缩而不是溢出 */
-}
-.ph { color: var(--color-text-faint); }
-
-/* ============================================================
-   记号（构件 #15）：状态 = 语义色加深档 + 圆点；标签 = 填充底、内件圆角
-   ============================================================ */
-.st {
-  display: inline-flex;
-  align-items: center;
-  gap: 10rpx;
-  flex-shrink: 0;
-  white-space: nowrap;
-  font-size: 24rpx;
-  font-weight: 600;
+  /* 白底、浅青底的一套字和按钮。换过底的块里再放白块，要能换回来，所以在这里留一份 */
+  --p-1: var(--color-text-dark);
+  --p-2: var(--color-text);
+  --p-3: var(--color-text-light);
+  --p-main: var(--color-primary);
+  --p-main-press: var(--color-primary-dark);
+  --p-main-on: var(--color-on-primary);
+  --p-fill: var(--color-fill);
+  --p-line: var(--color-border);
+  --mark: var(--color-accent-mark);
   line-height: 1.5;
+}
+
+/* ============================================================
+   四种底：每种自带字、线、按钮的搭档，里面的东西不写自己的颜色
+   ============================================================ */
+.g-paper, .g-tint, .g-page {
+  --color-text-dark: var(--p-1);
+  --color-text: var(--p-2);
+  --color-text-light: var(--p-3);
+  --color-primary: var(--p-main);
+  --color-primary-dark: var(--p-main-press);
+  --color-on-primary: var(--p-main-on);
+  --color-fill: var(--p-fill);
+  --color-border: var(--p-line);
   color: var(--color-text);
 }
-.st::before { content: ''; width: 12rpx; height: 12rpx; flex: none; border-radius: 50%; background: currentColor; } /* ok: 状态点本体即圆形 */
-.st-ok { color: var(--color-success-deep); }
-.st-warn { color: var(--color-warning-deep); }
-.st-fail { color: var(--color-danger-deep); }
-.st-muted { color: var(--color-text-light); }
-/* 成行的状态说明（要处理的提醒）：可折行，圆点对齐第一行 */
-.st.st-line { display: flex; align-items: flex-start; white-space: normal; font-size: 26rpx; line-height: 1.6; }
-.st.st-line::before { margin-top: 15rpx; }
-
-/* 行尾箭头：整块可点的入口 */
-.chev { flex: none; width: 16rpx; height: 16rpx; border-top: 3rpx solid var(--color-text-light); border-right: 3rpx solid var(--color-text-light); transform: rotate(45deg); margin-right: 8rpx; }
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;       /* flex 行内不许被挤压折行 */
-  height: 44rpx;
-  padding: 0 14rpx;
-  box-sizing: border-box;
-  border-radius: calc(var(--radius-control) - 8rpx);
-  background: var(--color-fill);
+.g-paper { background: var(--color-surface); }
+.g-tint { background: var(--color-tint-primary); }
+.g-page { background: var(--color-bg); }
+/* 标志青和墨，深浅两种模式一样 */
+.g-field {
+  background: var(--color-field-brand);
+  --color-text-dark: #141414;
+  --color-text: rgba(0, 0, 0, 0.72);
+  --color-text-light: rgba(0, 0, 0, 0.72);
+  --color-primary: #141414;
+  --color-primary-dark: #000000;
+  --color-on-primary: #ffffff;
+  --color-fill: rgba(0, 0, 0, 0.08);
+  --color-border: rgba(0, 0, 0, 0.16);
   color: var(--color-text);
-  font-size: 24rpx;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
 }
-/* 主色标签：主浅调底 + 主色字（palette「主色 on 主浅调」7.01:1；深色 5.80:1） */
-.tag-primary { background: var(--color-tint-primary); color: var(--color-primary); }
-.tag-danger { background: var(--color-danger-tint); color: var(--color-danger-deep); }
+.g-deep {
+  background: #141414;
+  --color-text-dark: #ffffff;
+  --color-text: rgba(255, 255, 255, 0.72);
+  --color-text-light: rgba(255, 255, 255, 0.6);
+  --color-primary: #7ed1cd; /* ok: 墨底上的按钮是标志青底墨字 */
+  --color-primary-dark: #5dbbb6;
+  --color-on-primary: #141414;
+  --color-fill: rgba(255, 255, 255, 0.12);
+  --color-border: rgba(255, 255, 255, 0.16);
+  color: var(--color-text);
+}
 
-/* ---- 步骤条：分段进度条（v6 样张 mobile-home 的 .ticks / 任务卡的 .bar 同一种写法）----
-   一步一段，走过的和当前步实心，没到的只剩轨道；字写在各自色条下方、左对齐，当前步的字加粗。
-   进度条属「铺满宽度的东西」，直角（DESIGN §六）。颜色走变量，块里用时改成所在底的搭档。
-   不用 kit 的 .round-ruler：那是「轮」的静态刻度，不是进度条（scenarios/04），
-   16rpx 空心小方块放在色块里像没加载出来的占位符 */
-.stepbar {
-  --sb-on: var(--color-primary);
-  --sb-off: var(--color-hl);
-  --sb-t: var(--color-text-light);
-  --sb-t-now: var(--color-text-dark);
+/* 一页一个底，状态变了底也变；100vh 不含导航栏 */
+.pg {
   display: flex;
-  gap: 8rpx;
+  flex-direction: column;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 0 40rpx calc(32rpx + env(safe-area-inset-bottom));
+  transition: background-color var(--duration-lg) var(--ease-in-out);
 }
-.sb-i { flex: 1; min-width: 0; }
-.sb-bar { height: 8rpx; background: var(--sb-off); transition: background-color var(--duration-md) var(--ease-out); }
-.sb-i.done .sb-bar, .sb-i.now .sb-bar { background: var(--sb-on); }
-.sb-t { display: block; margin-top: 12rpx; font-size: 24rpx; line-height: 1.5; color: var(--sb-t); white-space: nowrap; transition: color var(--duration-md) var(--ease-out); }
-.sb-i.now .sb-t { color: var(--sb-t-now); font-weight: 600; }
-
-/* ---- 发丝线：覆盖 kit 的 1rpx 版 ----
-   1rpx 在部分机型换算成 <1 物理像素会被吞/深浅不一，改用 1px + scaleY(0.5)；颜色取带青的发丝线 */
-.hairline-b::after {
-  background: var(--color-hl);
-  height: 1px;
-  transform: scaleY(0.5);
-  transform-origin: 0 100%;
-}
-
-/* ---- 错误文字：留在出事的地方，危险色加深档 ---- */
-.err { color: var(--color-danger-deep); margin-top: 16rpx; font-size: 26rpx; line-height: 1.6; }
-/* 可点的错误行（点此重试）：撑到 88rpx 热区 */
-.err-tap { margin-top: 0; padding: 26rpx 0; }
-
-/* ---- 轮印里的山形（v5.5）：kit 只给了 .round-seal 的框与三行字，.mark 留给使用方——
-   按 band-spinner 同款四条横条静态排布（不动画：印是签章），高 ≈ 印边长 22%（BRAND.md §3 轮印段） ---- */
-.round-seal .mark { display: flex; flex-direction: column; align-items: center; gap: 3rpx; margin-bottom: 2rpx; }
-.round-seal .mark .b { height: 3rpx; background: currentColor; }
-.round-seal .mark .b1 { width: 14rpx; }
-.round-seal .mark .b2 { width: 22rpx; }
-.round-seal .mark .b3 { width: 30rpx; }
-.round-seal .mark .b4 { width: 38rpx; }
-
-/* ---- 加载：.band-spinner 与 .skeleton-base 由 kit 提供；这里只补骨架行的排版 ----
-   版式已知用骨架（CRAFT-UI §八），≥3 行占位，尺寸与真实行一致；线比文字略短，圆角取内件档 */
-.sk-row { display: flex; align-items: center; gap: 24rpx; padding: 32rpx; }
-.sk-row .sk-main { flex: 1; display: flex; flex-direction: column; gap: 12rpx; }
-.sk-line { height: 28rpx; border-radius: calc(var(--radius-control) - 8rpx); }
-.sk-line-w { width: 60%; }
-.sk-line-n { width: 36%; height: 24rpx; }
-.sk-tail { width: 120rpx; height: 34rpx; flex: none; border-radius: calc(var(--radius-control) - 8rpx); }
 
 /* ============================================================
-   进场（CRAFT §一）：只给成组内容，一次；向上 24rpx（12px），组内间隔 60ms、最多 4 个；
-   淡入比位移先完成（opacity 360ms ease-out，位移 480ms 落定曲线）
+   字：大的够大，小的够少
    ============================================================ */
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes riseIn { from { transform: translateY(24rpx); } to { transform: translateY(0); } }
-.stagger-in > view {
-  animation: fadeIn 360ms var(--ease-out) backwards, riseIn var(--duration-lg) var(--ease-out-strong) backwards;
-  animation-delay: 180ms;
-}
-.stagger-in > view:nth-child(1) { animation-delay: 0ms; }
-.stagger-in > view:nth-child(2) { animation-delay: 60ms; }
-.stagger-in > view:nth-child(3) { animation-delay: 120ms; }
+.num { font-weight: inherit; }
+/* 大数，一屏一个：¥ 和小数缩小，贴着整数 */
+.big { display: flex; align-items: baseline; font-size: 176rpx; font-weight: 800; line-height: 1; letter-spacing: -6rpx; color: var(--color-text-dark); white-space: nowrap; }
+.big .y { margin-right: 8rpx; font-size: 0.36em; letter-spacing: 0; }
+.big .c { margin-left: 4rpx; font-size: 0.36em; letter-spacing: 0; }
+.big.m { font-size: 136rpx; }
+.big.s { font-size: 104rpx; letter-spacing: -2rpx; }
+/* 一句大话：没有数可放的时候，这句就是重心。前半墨色，后半灰 */
+.say { display: block; font-size: 64rpx; font-weight: 800; line-height: 1.25; color: var(--color-text-dark); }
+.say .two { color: var(--color-text-light); }
+/* 大数上面那行：谁发的、到哪一步了 */
+.who { display: block; margin-bottom: 24rpx; font-size: 32rpx; font-weight: 600; color: var(--color-text-dark); }
+.fine { display: block; margin-top: 24rpx; text-align: center; font-size: 26rpx; line-height: 1.5; color: var(--color-text-light); }
+.sm { display: block; font-size: 28rpx; line-height: 1.5; color: var(--color-text); }
+/* 出错的话：写在出事的地方 */
+.bad { color: var(--color-danger-deep); }
 
-/* 减少动效：保留状态变化与淡入（150ms），去掉位移、缩放；加载是功能性动效——放慢而不是停掉 */
+/* ============================================================
+   山：走到第几步，亮到第几层（几何取标志原件）。WebView 渲染下用遮罩画；页面要开 Skyline 得换成四张图
+   ============================================================ */
+.hill { position: relative; flex: none; height: 330rpx; margin: 0 -160rpx; }
+.hill .b { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--color-text-dark); opacity: 0.12; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat; transition: opacity var(--duration-lg) var(--ease-out), background-color var(--duration-lg) var(--ease-out); }
+.hill .on { opacity: 1; background: var(--color-field-brand); }
+.g-field .hill .on { background: #141414; }
+.hill .now { opacity: 1; background: var(--color-field-brand); animation: now 1.4s var(--ease-in-out) infinite; }
+@keyframes now { 0%, 100% { opacity: 1; } 50% { opacity: 0.32; } }
+/* 等数据：四层由下往上轮着亮 */
+.hill.load .b { animation: band-lit 1.6s var(--ease-in-out) infinite; }
+.hill.load .b2 { animation-delay: 160ms; }
+.hill.load .b3 { animation-delay: 320ms; }
+.hill.load .b4 { animation-delay: 480ms; }
+@keyframes band-lit { 0%, 70%, 100% { opacity: 0.12; } 30% { opacity: 0.72; } }
+.hill .b1 { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 292.5 90' preserveAspectRatio='none'%3E%3Cpath d='M0 90L292.502 90L292.502 83.251L0 83.251Z'/%3E%3C/svg%3E"); }
+.hill .b2 { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 292.5 90' preserveAspectRatio='none'%3E%3Cpath d='M0 72L0 78.749C0 78.749 135 74.251 146.251 74.251C157.502 74.251 292.502 78.749 292.502 78.749L292.502 72C292.502 72 157.502 67.502 146.44 67.502C135 67.502 0 72 0 72'/%3E%3C/svg%3E"); }
+.hill .b3 { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 292.5 90' preserveAspectRatio='none'%3E%3Cpath d='M67.313 56.789C32.182 59.782 0 58.502 0 58.502L0 65.251C0 65.251 32.178 66.531 67.277 63.538C97.807 60.934 130.553 54 146.251 54C161.942 54 194.648 60.931 225.156 63.535C260.284 66.528 292.502 65.251 292.502 65.251L292.502 58.502C292.502 58.502 260.273 59.779 225.171 56.782C194.687 54.182 162.036 47.251 146.44 47.251C130.65 47.251 97.869 54.185 67.313 56.789'/%3E%3C/svg%3E"); }
+.hill .b4 { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 292.5 90' preserveAspectRatio='none'%3E%3Cpath d='M67.727 34.135C32.985 45.255 0 45.001 0 45.001L0 51.75C0 51.75 32.855 52.048 67.502 40.949C103.083 29.553 140.552 6.749 146.251 6.749C151.956 6.749 189.472 29.567 225.076 40.975C259.694 52.066 292.502 51.75 292.502 51.75L292.502 45.001C292.502 45.001 259.826 45.36 225.309 34.291C189.665 22.865 152.058 0 146.44 0C140.655 0 103.273 22.756 67.727 34.135'/%3E%3C/svg%3E"); }
+
+/* ============================================================
+   按钮：主 112、次 88、小 72；手指点得到的至少 88
+   【真机坑】app.json 开了 "style": "v2"，基础库给原生 button 一套默认样式：
+   button:not([size=mini]) { width: 184px; margin: 0 auto; padding: 8px 24px; font-size: 17px; font-weight: 700 }
+   权重 (0,1,1)，比单个类名高，整行按钮会缩成 184px 居中。所以宽、边距、字号一律写两个类名；
+   禁用态默认那条灰字权重更高，写到三个。
+   ============================================================ */
+.btn { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; text-align: center; white-space: nowrap; transition: transform var(--duration-press) var(--ease-out), background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out); }
+.btn.btn-l, .btn.btn-m { width: 100%; margin: 0; font-weight: 600; line-height: 1.3; white-space: normal; }
+.btn.btn-l { height: auto; min-height: 112rpx; padding: 16rpx 32rpx; font-size: 34rpx; }
+.btn.btn-m { height: auto; min-height: 88rpx; padding: 12rpx 32rpx; font-size: 30rpx; }
+.btn.btn-s { flex: none; width: auto; min-width: 0; height: 72rpx; line-height: 72rpx; margin: 0; padding: 0 28rpx; font-size: 28rpx; font-weight: 600; overflow: visible; }
+.btn.btn-s::after { width: auto; height: auto; top: -8rpx; right: -8rpx; bottom: -8rpx; left: -8rpx; border: none; transform: none; }
+.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+.btn-secondary { background: var(--color-fill); color: var(--color-text-dark); }
+.btn-primary.btn-hover { background: var(--color-primary-dark); transform: scale(0.97); }
+.btn-secondary.btn-hover { background: var(--color-border); transform: scale(0.97); }
+/* 撤回这类收不回来的动作：不做全场最响的那颗，点了还会再问一次 */
+.btn-danger { background: var(--color-fill); color: var(--color-danger-deep); }
+.btn-danger.btn-hover { background: var(--color-border); transform: scale(0.97); }
+.btn.btn-primary[disabled], .btn.btn-secondary[disabled], .btn.btn-danger[disabled] { background: var(--color-fill); color: var(--color-text-light); transform: none; }
+.btn + .btn.btn-l, .btn + .btn.btn-m { margin-top: 16rpx; }
+/* 文字按钮：退到最后的那些去处 */
+.tb { display: flex; align-items: center; justify-content: center; min-width: 88rpx; min-height: 88rpx; box-sizing: border-box; padding: 0 16rpx; font-size: 28rpx; font-weight: 600; color: var(--color-text-dark); transition: opacity var(--duration-press) var(--ease-out); }
+.tb.quiet { color: var(--color-text-light); }
+.tb.btn-hover, .op { opacity: 0.5; }
+
+/* ============================================================
+   行：整行可点。选中的那行变青
+   ============================================================ */
+.rw { display: flex; align-items: center; min-height: 128rpx; padding: 20rpx 24rpx; box-sizing: border-box; border-radius: var(--radius-container); transition: background-color var(--duration-hover) var(--ease-out); }
+.rw .av { flex: none; display: flex; align-items: center; justify-content: center; width: 80rpx; height: 80rpx; margin-right: 24rpx; border-radius: 50%; background: var(--color-tint-primary); font-size: 30rpx; font-weight: 700; color: var(--color-text-dark); }
+.rw .in { flex: 1; min-width: 0; margin-right: 24rpx; }
+.rw .t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 32rpx; font-weight: 600; line-height: 1.4; color: var(--color-text-dark); word-break: break-all; }
+.rw .d { display: block; margin-top: 4rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26rpx; color: var(--color-text-light); }
+.rw .r { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+.rw .a { flex: none; font-size: 40rpx; font-weight: 800; line-height: 1.2; color: var(--color-text-dark); white-space: nowrap; }
+.rw .a .c { font-size: 0.6em; }
+.rw.hv { background: var(--color-fill); }
+.rw.cur { background: var(--color-field-brand); --color-text-dark: #141414; --color-text-light: rgba(0, 0, 0, 0.72); }
+.rw.cur .av { background: rgba(255, 255, 255, 0.5); }
+/* 选中的人，头像里的字换成一个勾 */
+.tick { width: 28rpx; height: 14rpx; margin-top: -8rpx; border-left: 5rpx solid var(--color-text-dark); border-bottom: 5rpx solid var(--color-text-dark); transform: rotate(-45deg); }
+.go { flex: none; width: 16rpx; height: 16rpx; margin-left: 20rpx; border-top: 4rpx solid var(--color-text-light); border-right: 4rpx solid var(--color-text-light); transform: rotate(45deg); }
+
+/* 一个字段一行：左边名称，右边值 */
+.kv { display: flex; align-items: center; min-height: 88rpx; padding: 12rpx 0; box-sizing: border-box; font-size: 28rpx; color: var(--color-text-light); }
+.kv + .kv { border-top: 1rpx solid var(--color-border); }
+.kv .k { flex: none; }
+.kv .v { flex: 1; min-width: 0; margin-left: 32rpx; text-align: right; font-weight: 600; color: var(--color-text-dark); word-break: break-all; }
+/* 32 位单号放不进一行：限住宽，断成差不多长的两行 */
+.kv .v.id { flex: none; width: 260rpx; margin-left: auto; font-size: 24rpx; font-weight: 400; line-height: 1.4; }
+.kv .btn.btn-s { margin-left: 20rpx; }
+
+/* 状态：正常的只写灰字；在做是青点，要处理是亮橘点 */
+.st { display: inline-flex; align-items: center; flex: none; font-size: 26rpx; color: var(--color-text-light); white-space: nowrap; }
+.st-ing::before, .st-fail::before, .dot { content: ''; flex: none; width: 14rpx; height: 14rpx; margin-right: 10rpx; border-radius: 50%; background: var(--color-field-brand); }
+.st-fail { font-weight: 600; color: var(--color-accent); }
+.st-fail::before, .dot { background: var(--mark); }
+
+/* ============================================================
+   输入与选择
+   ============================================================ */
+/* 原生 input 要给固定高度 */
+.input { width: 100%; height: 96rpx; line-height: 96rpx; padding: 0 28rpx; box-sizing: border-box; min-width: 0; border-radius: var(--radius-control); background: var(--color-fill); font-size: 30rpx; color: var(--color-text-dark); }
+.ph { color: var(--color-text-light); }
+.lb { display: block; margin: 32rpx 0 12rpx; font-size: 28rpx; font-weight: 600; color: var(--color-text-dark); }
+/* 分段：两个短选项选一个 */
+.seg { position: relative; display: flex; height: 88rpx; padding: 8rpx; box-sizing: border-box; border-radius: var(--radius-control); background: var(--color-fill); }
+.seg .thumb { position: absolute; left: 8rpx; top: 8rpx; bottom: 8rpx; width: calc((100% - 16rpx) / 2); border-radius: calc(var(--radius-control) - 8rpx); background: var(--color-primary); transition: transform var(--duration-sm) var(--ease-continuity); }
+.seg .thumb.at-1 { transform: translateX(100%); }
+.seg .i { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; font-size: 28rpx; font-weight: 600; color: var(--color-text); transition: color var(--duration-sm) var(--ease-out); }
+.seg .i.on { color: var(--color-on-primary); }
+/* 筛选：一行放不下就横着滑，露出下一个的边。看上去 72 高，能点 88 */
+.chips { white-space: nowrap; margin: 0 -40rpx; }
+.chips .lane { display: inline-flex; padding: 0 40rpx; }
+.chip { flex: none; display: inline-flex; align-items: center; position: relative; height: 72rpx; margin: 8rpx 12rpx 8rpx 0; padding: 0 28rpx; border-radius: var(--radius-control); background-color: var(--color-fill); font-size: 28rpx; font-weight: 600; color: var(--color-text); white-space: nowrap; transition: background-color var(--duration-hover) var(--ease-out), color var(--duration-hover) var(--ease-out); }
+.chip::after { content: ''; position: absolute; left: -6rpx; right: -6rpx; top: -8rpx; bottom: -8rpx; }
+.chip.on { background-color: var(--color-field-brand); color: #141414; }
+.chip .n { margin-left: 10rpx; font-weight: 400; }
+.chip .dot { margin: 0 0 0 10rpx; }
+/* 生效中的附加条件后面那个叉 */
+.x { position: relative; flex: none; width: 24rpx; height: 24rpx; margin-left: 12rpx; }
+.x::before, .x::after { content: ''; position: absolute; left: 50%; top: 50%; width: 26rpx; height: 4rpx; background: currentColor; transform: translate(-50%, -50%) rotate(45deg); }
+.x::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+/* ============================================================
+   底部弹层：四边离屏幕 24，圆角和手机屏同心；从底下上来，原路回去
+   ============================================================ */
+.mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 50; background: rgba(20, 20, 20, 0.48); opacity: 0; pointer-events: none; transition: opacity var(--duration-md) var(--ease-out); }
+.mask.on { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; left: 24rpx; right: 24rpx; bottom: calc(24rpx + env(safe-area-inset-bottom)); z-index: 51; display: flex; flex-direction: column; max-height: 84vh; padding: 40rpx; box-sizing: border-box; border-radius: 48rpx; /* ok: 和手机屏的圆角同心 */ transform: translateY(120%); visibility: hidden; transition: transform var(--duration-md) var(--ease-in), visibility 0s linear var(--duration-md); }
+.sheet.on { transform: none; visibility: visible; transition: transform var(--duration-md) var(--ease-continuity); }
+.sheet .h { display: block; font-size: 40rpx; font-weight: 700; line-height: 1.35; color: var(--color-text-dark); }
+.sheet .roll { flex: 1; min-height: 0; overflow-y: auto; margin: 24rpx 0; }
+
+/* 数字键盘：四列，最右一列是动作 */
+.pad { display: flex; flex-wrap: wrap; padding: 6rpx; background: var(--color-bg-secondary); }
+.pad .k { display: flex; align-items: center; justify-content: center; width: calc(25% - 12rpx); height: 100rpx; margin: 6rpx; border-radius: var(--radius-control); background: var(--color-surface); font-size: 44rpx; font-weight: 700; color: var(--p-1); }
+.pad .w { font-size: 28rpx; font-weight: 600; }
+.pad .hv { background: var(--color-field-brand); color: #141414; }
+
+/* 额度那根条：满的是还有多少，墨的那截是这次要用掉的 */
+.tank { height: 16rpx; border-radius: calc(var(--radius-control) - 8rpx); overflow: hidden; background: var(--color-field-brand); }
+.tank .b { height: 100%; background: var(--color-text-dark); transform-origin: 100% 50%; transition: transform var(--duration-md) var(--ease-continuity); }
+
+/* 骨架：和真东西一样大 */
+.skl { height: 28rpx; border-radius: calc(var(--radius-control) - 8rpx); background: var(--color-fill); }
+.skl.av { flex: none; width: 80rpx; height: 80rpx; margin-right: 24rpx; border-radius: 50%; }
+
 @media (prefers-reduced-motion: reduce) {
-  .stagger-in > view { animation: fadeIn 150ms var(--ease-out) backwards; }
-  .btn.is-press, .chip.is-press { transform: none; }
-  .seg-k { transition-duration: 1ms; }
-  .band-spinner .band { animation-duration: 1.8s; }
-  .skeleton-base { animation-duration: 2.4s; }
-}
-
-/* ============================================================
-   深色模式——kit token 的翻转在 tokens/miniprogram.wxss；这里只翻本项目扩展 token（值取 palette.json screen.dark）
-   深青块与青面两模式同值，块内文字也不翻
-   ============================================================ */
-@media (prefers-color-scheme: dark) {
-  page {
-    --color-hl: rgba(255, 255, 255, 0.1);
-    --color-hl-strong: rgba(255, 255, 255, 0.5);
-    --color-method: var(--color-surface);
-    --color-method-inner: var(--color-fill);
-    --color-method-line: var(--color-hl);
-    --color-danger-dark: #c64449; /* 深色危险按下态：压墨字 3.84:1，只持续 100ms，按状态件 3:1 线放行（v5.7.1） */
-    --color-success-tint: rgba(33, 177, 131, 0.12);
-    --color-warning-tint: rgba(255, 162, 77, 0.12);
-    --color-danger-tint: rgba(232, 87, 92, 0.12);
-  }
+  .hill .now, .hill.load .b, .skeleton-base { animation: none; }
+  .pg, .hill .b, .sheet, .seg .thumb, .tank .b { transition: none; }
+  .btn-primary.btn-hover, .btn-secondary.btn-hover, .btn-danger.btn-hover { transform: none; }
 }

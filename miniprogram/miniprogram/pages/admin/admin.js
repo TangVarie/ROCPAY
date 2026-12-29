@@ -1,8 +1,18 @@
 const { call } = require('../../api.js');
 // 本文件不少地方有叫 yuan 的局部变量（输入的金额），格式化函数改名引入，免得被遮住
-const { yuan: fmtYuan, num } = require('../../money.js');
+const { yuan: fmtYuan, num, press } = require('../../money.js');
 // 转发卡封面（5:4，青面「你有一笔奖励」）。不给 imageUrl 微信会截当前页面——工作台上是客户名单和金额，不能外发
 const SHARE_COVER = '/images/share-cover.png';
+
+/** 电脑上的微信：有实体键盘，屏上的数字键盘换成普通输入框 */
+function isPc() {
+  try {
+    const p = (wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()).platform;
+    return p === 'windows' || p === 'mac';
+  } catch (e) {
+    return false;
+  }
+}
 
 Page({
   data: {
@@ -11,7 +21,6 @@ Page({
     openid: '',
     isAdmin: false,
     isSuper: false,
-    roleLabel: '',
     wecomOn: false,
     tab: 'send', // send | records | staff
     minAmountYuan: 0.1,
@@ -20,9 +29,14 @@ Page({
     // ---- 发放 · 定向批量（主）----
     sendMode: 'target', // target | quick
     step: 'pick', // 定向发放四步：pick 选客户 | fill 填金额 | review 复核 | result 通知
-    detail: null, // 记录详情半屏面板（null=收起）
-    review: null, // 复核页展示数据（人数/笔数/合计/最大单人/拆单/额度/警示/明细）
-    fillTotalYuan: '0.00', // 填金额时底部操作栏的实时合计
+    detail: null, // 记录详情弹层里的那一笔（收起后留着，免得弹层落下去时先变空白）
+    detailOn: false, // 弹层开着没有
+    review: null, // 复核弹层的数据（人数/笔数/合计/最大单人/拆单/额度/警示/明细）；收起后留着，同上
+    at: 0, // 填金额：键盘这会儿对着第几个人
+    canUndo: false, // 刚点过「都一样」、盖掉了别人已填的：那颗键变成「撤销」，再按别的键就作数了
+    pc: false, // 电脑微信：不出屏上键盘，金额改用普通输入框
+    fillTotalYuan: '0.00', // 填金额：合计
+    sum: { left: 0, over: false, overYuan: '', restYuan: '', use: 0 }, // 填金额：几个人没填、发完还剩多少、用掉剩余额度的几成
     notifySum: null, // 通知结果按客户去向分四类：已直达 / 企微待员工发送 / 需转发 / 发送失败
     custQ: '',
     custList: [],
@@ -42,9 +56,7 @@ Page({
     // 走哪个定向字段。同一人两边都有档案时只出企微行（openid 桥去重），操作员无需知道来源
     selected: [], // [{key, kind:'eu'|'oid', external_userid, openid, label, amountYuan, note}]
     selectedMap: {}, // key -> true（wxml 勾选态）
-    fillAmount: '',
-    fillNote: '',
-    errIdx: -1, // 批量校验失败的行下标：行内高亮 + 滚动定位，不让运营自己翻着找
+    errIdx: -1, // 批量校验失败的行下标：键盘直接对到这一行，原因写在行里，不让运营自己翻着找
     batchResult: null, // {createdCount, errors:[], targets:[]}
     notifyText: '',
     notifying: false,
@@ -70,6 +82,7 @@ Page({
     recLoaded: false, // 首次加载完成前显示加载态，不闪"还没有发放记录"空态
     recError: false, // 加载失败态：断网时不许用空态说谎
     stats: null,
+    statN: null, // 各状态的笔数，写在筛选按钮上；只有看「全部」时后端给的才是全的，切到别的状态时沿用
     statsPaidYuan: '0.00',
     // batch 非空 = 批次视图；q = 关键词（备注/客户名/金额/单号）；month 与 days 互斥（按月对账用）
     recFilter: { status: 'all', days: 0, target: '', targetOpenid: '', targetLabel: '', batch: '', q: '', month: '' },
@@ -104,12 +117,15 @@ Page({
     newRole: 'operator',
     newWecomUserid: '', // 员工企微userid（配置后其群发任务派给本人）
     editingOpenid: '', // 非空 = 表单在编辑该员工（保存即覆盖），而不是新增
+    staffOpen: false, // 加人 / 改人的表单开着（代替名单显示）
+    staffOn: 0, // 没停用的有几个
     staffMsg: '',
     staffLoading: false,
     staffListErr: false, // 员工列表加载失败提示（loadAdmins 不许静默失败）
   },
 
   onLoad(options) {
+    if (isPc()) this.setData({ pc: true });
     // 带参直达（如操作端主页"异常警示"跳转 ?tab=records&status=failed）
     const o = options || {};
     if (o.tab === 'records') {
@@ -130,7 +146,6 @@ Page({
           isAdmin: !!me.isAdmin,
           isSuper,
           wecomOn: !!me.wecom,
-          roleLabel: me.role === 'super' ? '超级管理员' : me.role === 'operator' ? '发放员' : '',
           minAmountYuan: me.minAmountYuan || 0.1,
           maxAmountYuan: me.maxAmountYuan || 5000,
           splitCapYuan: me.splitCapYuan || 200,
@@ -187,6 +202,18 @@ Page({
     if (!full) return '';
     const nowYear = String(new Date().getFullYear());
     return full.slice(0, 4) === nowYear ? full.slice(5, 16) : full.slice(0, 16);
+  },
+
+  // 'YYYY-MM-DD …' → 今天 / 昨天 / 11 月 2 日（跨年补年份）
+  _dayOf(full) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(full || '');
+    if (!m) return '';
+    const p = (n) => (n < 10 ? '0' + n : '' + n);
+    const key = (d) => `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    const now = new Date();
+    if (m[0] === key(now)) return '今天';
+    if (m[0] === key(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return '昨天';
+    return (Number(m[1]) === now.getFullYear() ? '' : m[1] + ' 年 ') + `${Number(m[2])} 月 ${Number(m[3])} 日`;
   },
 
   // 异常笔数：只统计「知悉水位」之后新出现的失败/关闭单（后端 /api/alerts 口径）。
@@ -389,16 +416,34 @@ Page({
   clearSelected() { this.setData({ selected: [], selectedMap: {} }); },
   goFill() {
     if (!this.data.selected.length) return this.setData({ sendErr: '先勾选要发放的客户' });
-    this.setData({ step: 'fill', sendErr: '', errIdx: -1, fillTotalYuan: this._recalcTotal() });
+    this.setData({ step: 'fill', sendErr: '', errIdx: -1, at: 0, canUndo: false, dAddOpen: false });
+    this.setData(this._sum());
     this.loadPeriod(); // 额度只在初始化/记录页拉过：填金额时要看的是现在的剩余
   },
-  // 底部操作栏的实时合计：只算已填的正数金额（格式校验在复核前统一做）
-  _recalcTotal() {
-    const fen = this.data.selected.reduce((acc, s) => {
+  // 填金额上面那块：合计只算已填的正数金额（格式校验在复核前统一做）；额度没记过、没取到就不写剩余。
+  // 只用来显示——能不能发以复核时现取的额度为准
+  _sum() {
+    const { selected, period } = this.data;
+    let fen = 0;
+    let left = 0;
+    selected.forEach((s) => {
       const v = Number(String(s.amountYuan == null ? '' : s.amountYuan).trim());
-      return acc + (v > 0 ? Math.round(v * 100) : 0);
-    }, 0);
-    return fmtYuan(fen / 100);
+      if (v > 0) fen += Math.round(v * 100);
+      else left++;
+    });
+    const has = !!(period && period.hasQuota);
+    const remFen = has ? (period.neg ? -1 : 1) * Math.round(num(period.remainingYuan) * 100) : 0;
+    const over = has && fen > 0 && fen > remFen;
+    return {
+      fillTotalYuan: fmtYuan(fen / 100),
+      sum: {
+        left,
+        over,
+        overYuan: over ? fmtYuan((fen - remFen) / 100) : '',
+        restYuan: has && !over ? (remFen < fen ? '' : fmtYuan((remFen - fen) / 100)) : '',
+        use: has && remFen > 0 ? Math.min(1, fen / remFen) : over ? 1 : 0,
+      },
+    };
   },
   backPick() { this.setData({ step: 'pick', sendErr: '', errIdx: -1 }); },
 
@@ -407,11 +452,56 @@ Page({
     const patch = { [`selected[${i}].amountYuan`]: e.detail.value };
     if (this.data.errIdx === i) { patch.errIdx = -1; patch.sendErr = ''; } // 改过就撤掉高亮
     this.setData(patch);
-    this.setData({ fillTotalYuan: this._recalcTotal() });
+    this.setData(this._sum());
   },
   onRowNote(e) {
     const i = e.currentTarget.dataset.i;
     this.setData({ [`selected[${i}].note`]: e.detail.value });
+  },
+  // 点哪一行，键盘就对着哪一行
+  pickRow(e) { this.setData({ at: e.currentTarget.dataset.i }); },
+  // 屏上键盘：数字和小数点改金额，右边一列是动作
+  onKey(e) {
+    const k = e.currentTarget.dataset.k;
+    if (k === '下一个') return this.nextRow();
+    if (k === '都一样') return this.sameAll();
+    if (k === '撤销') return this.undoSame();
+    const i = this.data.at;
+    const row = this.data.selected[i];
+    if (!row) return;
+    if (this.data.canUndo) this.setData({ canUndo: false });
+    const v = press(row.amountYuan, k);
+    if (v !== row.amountYuan) this.onRowAmount({ currentTarget: { dataset: { i } }, detail: { value: v } });
+  },
+  // 下一个人；到底了就回到第一个还没填的
+  nextRow() {
+    const { selected, at } = this.data;
+    if (at < selected.length - 1) return this.setData({ at: at + 1 });
+    const i = selected.findIndex((s) => !(Number(s.amountYuan) > 0));
+    this.setData({ at: i >= 0 ? i : 0 });
+  },
+  // 所有人都填成和这一行一样：金额、备注各自有才盖过去。盖掉过别人的，留一次撤销
+  sameAll() {
+    const { selected, at } = this.data;
+    const cur = selected[at];
+    if (!cur) return;
+    const a = cur.amountYuan;
+    const n = cur.note;
+    if (a === '' && n === '') return wx.showToast({ title: '先把这一个填上', icon: 'none' });
+    this._before = selected;
+    const lost = selected.some((s) => (a !== '' && s.amountYuan !== '' && s.amountYuan !== a) || (n !== '' && s.note !== '' && s.note !== n));
+    this.setData({
+      selected: selected.map((s) => ({ ...s, amountYuan: a !== '' ? a : s.amountYuan, note: n !== '' ? n : s.note })),
+      canUndo: lost,
+      errIdx: -1,
+      sendErr: '',
+    });
+    this.setData(this._sum());
+  },
+  undoSame() {
+    if (!this.data.canUndo || !this._before) return;
+    this.setData({ selected: this._before, canUndo: false });
+    this.setData(this._sum());
   },
   removeRow(e) {
     const i = e.currentTarget.dataset.i;
@@ -419,21 +509,16 @@ Page({
     const map = Object.assign({}, this.data.selectedMap);
     delete map[selected[i].key];
     selected.splice(i, 1);
-    this.setData({ selected, selectedMap: map, step: selected.length ? 'fill' : 'pick', errIdx: -1 });
-    this.setData({ fillTotalYuan: this._recalcTotal() });
-  },
-  onFillAmount(e) { this.setData({ fillAmount: e.detail.value }); },
-  onFillNote(e) { this.setData({ fillNote: e.detail.value }); },
-  applyFill() {
-    const a = this.data.fillAmount;
-    const n = this.data.fillNote;
-    const selected = this.data.selected.map((s) => ({
-      ...s,
-      amountYuan: a !== '' ? a : s.amountYuan,
-      note: n !== '' ? n : s.note,
-    }));
-    this.setData({ selected });
-    this.setData({ fillTotalYuan: this._recalcTotal() });
+    this.setData({
+      selected,
+      selectedMap: map,
+      step: selected.length ? 'fill' : 'pick',
+      errIdx: -1,
+      sendErr: '',
+      canUndo: false,
+      at: Math.max(0, Math.min(this.data.at, selected.length - 1)),
+    });
+    this.setData(this._sum());
   },
 
   // 大额自动拆单（镜像后端逻辑，仅用于预览笔数）：总额按单笔限额拆，余数不够起付就并入最后一笔对半
@@ -445,13 +530,9 @@ Page({
     return k + 1; // r ≥ min 追加一笔；r < min 时最后一整笔+余数对半，同样是 k+1 笔
   },
 
-  // 校验失败：报错 + 高亮该行 + 滚动定位（选 30 人时不让运营自己翻着找哪行错了）
+  // 校验失败：键盘对到这一行、名单滚过去，原因写在行里
   _rowErr(i, msg) {
-    this.setData({ sendErr: msg, errIdx: i }, () => {
-      try {
-        wx.pageScrollTo({ selector: '.frow-err', offsetTop: -160, duration: 200, fail: () => {} });
-      } catch (_) { /* 低版本基础库不支持 selector 定位，只高亮不滚动 */ }
-    });
+    this.setData({ sendErr: msg, errIdx: i, at: i });
   },
   // 逐行校验当前名单；有错就高亮定位并返回 false
   _validateSelected() {
@@ -462,10 +543,10 @@ Page({
       const raw = String(selected[i].amountYuan == null ? '' : selected[i].amountYuan).trim();
       const yuan = Number(raw);
       let err = '';
-      if (!(yuan > 0)) err = `「${selected[i].label}」还没填金额`;
-      else if (!AMT_RE.test(raw)) err = `「${selected[i].label}」金额最多两位小数`;
-      else if (yuan < minAmountYuan) err = `「${selected[i].label}」金额不能小于 ${minAmountYuan} 元`;
-      else if (yuan > perUserCapYuan) err = `「${selected[i].label}」单人不能超过 ${perUserCapYuan} 元（微信单日向单用户上限，拆单也绕不过）`;
+      if (!(yuan > 0)) err = '还没填金额';
+      else if (!AMT_RE.test(raw)) err = '最多两位小数';
+      else if (yuan < minAmountYuan) err = `不能小于 ${minAmountYuan} 元`;
+      else if (yuan > perUserCapYuan) err = `最多 ${perUserCapYuan} 元，微信一天只让一个人收这么多`;
       if (err) {
         this._rowErr(i, err);
         return false;
@@ -498,8 +579,8 @@ Page({
   _batchSnapOf(selected) {
     return JSON.stringify(selected.map((s) => [s.kind, s.key, String(s.amountYuan).trim(), s.note || '']));
   },
-  // 步骤 3 · 复核：原生确认弹窗写不下拆单明细和逐人金额，换成一整页——
-  // 人数、拆单后笔数、合计、最大单人、拆单明细、此刻额度、警示、逐人明细，确认无误再发
+  // 步骤 3 · 复核：原生确认弹窗写不下拆单明细和逐人金额，用自己的底部弹层——
+  // 人数、拆单后笔数、合计、最大单人、此刻额度、警示、逐人明细，确认无误再发
   _enterReview(selected, period, fresh) {
     const { minAmountYuan, splitCapYuan } = this.data;
     const capFen = Math.round(splitCapYuan * 100);
@@ -508,7 +589,7 @@ Page({
     let maxFen = 0;
     let maxLabel = '';
     let totalBills = 0;
-    const splits = [];
+    const parts = {}; // 每人拆成几笔
     selected.forEach((s) => {
       const f = Math.round(Number(s.amountYuan) * 100);
       totalFen += f;
@@ -518,7 +599,7 @@ Page({
       }
       const k = this._splitBillsCount(f, capFen, minFen);
       totalBills += k;
-      if (k > 1) splits.push(`${s.label}：¥${fmtYuan(f / 100)} 拆成 ${k} 笔`);
+      parts[s.key] = k;
     });
     // remainingYuan 是绝对值的展示串（带千分位），负号在 neg 上：还原成带符号的数再比，
     // 否则已超支（剩余为负）时拿绝对值比，反而可能不提醒
@@ -546,21 +627,19 @@ Page({
         totalYuan: fmtYuan(totalFen / 100),
         maxYuan: fmtYuan(maxFen / 100),
         maxLabel,
-        splits,
         splitCap: splitCapYuan,
         quotaText: hasQuota ? `${period.neg ? '-' : ''}¥${period.remainingYuan}` : '',
         quotaNote: hasQuota
-          ? fresh ? `${period.updatedAt} 刚刷新` : `刷新失败，这是 ${period.updatedAt || '进页面时'} 的数`
-          : fresh ? '未记账，请自行确认商户余额充足' : '暂时查不到，请自行确认商户余额充足',
+          ? fresh ? `${period.updatedAt} 刚取的` : `没刷新成，这是 ${period.updatedAt || '进页面时'} 的数`
+          : fresh ? '没记过额度，先确认商户余额够' : '额度没取到，先确认商户余额够',
         over,
         overYuan: over ? fmtYuan(overFen / 100) : '',
         block: over && doubt !== 'same', // 超额度禁止确认发放（见上）
         doubt,
-        confirmText: changedAfterDoubt ? '仍然发放' : '确认发放',
-        list: selected.map((s) => ({ key: s.key, label: s.label, yuan: fmtYuan(Number(s.amountYuan)), note: s.note || '' })),
+        confirmText: changedAfterDoubt ? '仍然发' : '发',
+        list: selected.map((s) => ({ key: s.key, label: s.label, yuan: fmtYuan(Number(s.amountYuan)), note: s.note || '', parts: parts[s.key] })),
       },
     });
-    wx.pageScrollTo({ scrollTop: 0, duration: 0, fail: () => {} });
   },
   confirmReview() {
     if (this.data.loading || !this._reviewBatch) return;
@@ -570,7 +649,22 @@ Page({
   },
   backFromReview() {
     if (this.data.loading) return;
-    this.setData({ step: 'fill', review: null, sendErr: '' });
+    this.setData({ step: 'fill', sendErr: '' });
+  },
+  // 上次提交没收到结果、内容又改过：先去记录里看看那批到底建没建。名单和金额都留着
+  goCheck() {
+    if (this.data.loading) return;
+    this.setData({ step: 'fill', sendErr: '', tab: 'records' });
+    this.loadRecords();
+    this.loadPeriod();
+  },
+  // 额度不够：去记录页，充值的输入框直接打开。名单和金额都留着，充完回来接着发
+  goTopUp() {
+    if (this.data.loading) return;
+    this._quotaKey = null; // 同 openQuotaPanel：新的一次记账意图
+    this.setData({ step: 'fill', sendErr: '', tab: 'records', quotaPanel: { mode: 'add', value: '' } });
+    this.loadRecords();
+    this.loadPeriod();
   },
   // selected = 复核时冻结的快照（不是 this.data.selected：提交途中输入框仍可改）
   _doSubmitBatch(selected, snap) {
@@ -619,7 +713,6 @@ Page({
         this._reviewBatch = null;
         this.setData({
           step: 'result',
-          review: null,
           notifySum: null,
           batchResult: {
             createdCount: res.createdCount, // 拆单后的总笔数
@@ -631,7 +724,7 @@ Page({
               return {
                 ...er,
                 label: labelOf[er.target] || er.target || '',
-                state: g ? `已创建 ${g.n} 笔共 ¥${fmtYuan(g.fen / 100)}，其余未创建，只补差额` : '未创建',
+                state: g ? `已经发了 ${g.n} 笔共 ¥${fmtYuan(g.fen / 100)}，剩下的没发成，只补差额` : '一笔都没发',
               };
             }),
             targets,
@@ -646,13 +739,14 @@ Page({
         this._batchInDoubt = true; // 没收到结果：服务端可能已建好，下次提交按快照决定重试还是新批
         this.setData({
           loading: false,
-          sendErr: '网络错误：' + (e.errMsg || e.message || '') + '（内容不改直接重试，同一批不会重复创建）',
+          sendErr: '网络错误：' + (e.errMsg || e.message || '') + '。内容不改，直接再点一次，不会重复发',
         });
       });
   },
   // 全部未创建时回到填金额（名单与金额都保留，改完再提交）
   backToFill() {
-    this.setData({ step: 'fill', batchResult: null, sendErr: '', errIdx: -1, fillTotalYuan: this._recalcTotal() });
+    this.setData({ step: 'fill', batchResult: null, sendErr: '', errIdx: -1, at: 0, canUndo: false });
+    this.setData(this._sum());
     this.loadPeriod();
   },
 
@@ -840,24 +934,33 @@ Page({
     this._miniFailedList = null;
     this._reach = {};
     this._reviewBatch = null;
-    this.setData({ step: 'pick', selected: [], selectedMap: {}, batchResult: null, review: null, notifySum: null, fillTotalYuan: '0.00', sendErr: '', errIdx: -1, notifying: false, notifyDone: false, notifyResult: null, miniNotifying: false, miniNotify: null, miniDone: false });
+    this.setData({ step: 'pick', selected: [], selectedMap: {}, batchResult: null, review: null, notifySum: null, at: 0, canUndo: false, sendErr: '', errIdx: -1, notifying: false, notifyDone: false, notifyResult: null, miniNotifying: false, miniNotify: null, miniDone: false });
+    this.setData(this._sum());
   },
 
   // ============ 链接快发（副） ============
   // 输入一变即换新幂等键：改过金额/备注再提交是新意图，不该命中旧单
   onAmount(e) { this._quickKey = null; this.setData({ amountYuan: e.detail.value }); },
+  onKeyQuick(e) {
+    const v = press(this.data.amountYuan, e.currentTarget.dataset.k);
+    if (v !== this.data.amountYuan) this.onAmount({ detail: { value: v } });
+  },
+  newQuick() {
+    this._quickKey = null;
+    this.setData({ reward: null, amountYuan: '', error: '' });
+  },
   onRemark(e) { this._quickKey = null; this.setData({ remark: e.detail.value }); },
   onName(e) { this._quickKey = null; this.setData({ name: e.detail.value }); },
   onGenerate() {
     if (this.data.loading) return; // 防连点
     const raw = String(this.data.amountYuan == null ? '' : this.data.amountYuan).trim();
     const yuan = Number(raw);
-    if (!(yuan > 0)) return this.setData({ error: '请输入正确金额' });
-    if (!/^\d+(\.\d{1,2})?$/.test(raw)) return this.setData({ error: '金额最多两位小数' });
+    if (!(yuan > 0)) return this.setData({ error: '先填金额' });
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) return this.setData({ error: '最多两位小数' });
     if (yuan < this.data.minAmountYuan)
-      return this.setData({ error: `金额不能小于 ${this.data.minAmountYuan} 元` });
+      return this.setData({ error: `不能小于 ${this.data.minAmountYuan} 元` });
     if (yuan > this.data.splitCapYuan)
-      return this.setData({ error: `链接快发是单笔转账，限额 ¥${this.data.splitCapYuan}；大额请用「定向发放」（自动拆成多笔）` });
+      return this.setData({ error: `一张最多 ¥${this.data.splitCapYuan}，更大的用「定向发放」，会自动拆成几笔` });
     // 幂等键：重试复用同一键，服务端派生同一单号，不会产生"界面拿不到 token 的孤儿单"白占额度
     if (!this._quickKey) this._quickKey = this._newKey();
     this.setData({ loading: true, error: '', reward: null });
@@ -870,7 +973,7 @@ Page({
         this.setData({ reward: Object.assign({}, res, { amountText: fmtYuan(res.amountYuan) }) });
         this.loadRecords();
       })
-      .catch((e) => this.setData({ loading: false, error: '网络错误：' + (e.errMsg || e.message || '') + '（可放心重试，不会重复生成）' }));
+      .catch((e) => this.setData({ loading: false, error: '网络错误：' + (e.errMsg || e.message || '') + '。再点一次，不会重复生成' }));
   },
 
   onShareAppMessage() {
@@ -909,6 +1012,7 @@ Page({
         updatedAt: this._hhmm(new Date()), // 发放复核里标注"几点的额度"
       },
     });
+    if (this.data.step === 'fill') this.setData(this._sum()); // 填着金额时额度变了，「发完还剩」跟着变
   },
   _hhmm(d) {
     const p = (n) => (n < 10 ? '0' + n : '' + n);
@@ -1044,7 +1148,7 @@ Page({
             rid: r.rid,
             yuan: fmtYuan(r.amount_fen / 100),
             // 副行：备注 + 谁发的（多发放员团队对账/追责要看这个）
-            sub: (r.remark || '客户奖励') + (by ? ' · ' + by + ' 发放' : ''),
+            sub: (r.remark || '客户奖励') + (by ? '，' + by + '发的' : ''),
             // 定向对象：企微客户显备注/名字；直连客户显名单备注 > 借企微备注（openid 桥）> openid 尾号
             who:
               r.target_remark || r.target_name ||
@@ -1056,17 +1160,20 @@ Page({
             eu: r.target_external_userid || '',
             oid: r.target_openid || '',
             statusText: expired ? '已过期' : map[st] || st,
-            cls: expired
+            // 样子：fail 亮橘点（要处理）、ing 青点（在路上）、ok 和 muted 只写灰字。撤回是自己撤的，不算出事
+            cls: expired || st === 'CANCELLED' || st === 'CANCELING'
               ? 'muted'
               : st === 'SUCCESS'
                 ? 'ok'
-                : st === 'FAIL' || st === 'CLOSED' || st === 'CANCELLED' || st === 'CANCELING'
+                : st === 'FAIL' || st === 'CLOSED'
                 ? 'fail'
-                : 'warn',
+                : 'ing',
             // 只有还没到账的能撤：未领取直接作废；已领待确认向微信撤销资金回流
             canRevoke: r.status === 'CREATED' || r.status === 'CLAIMED',
             createdAt: this._fmtTime(full), // 当年省年份、跨年补年份
             createdFull: full, // 详情层用完整时间
+            day: this._dayOf(full), // 名单按天分段
+            hm: full.slice(11, 16),
             updatedFull: (r.transfer_updated_at || '').replace('T', ' '), // 转账状态最后更新时间
             billNo: r.transfer_bill_no || '', // 微信转账单号：与商户平台逐笔勾稽的凭据
             batchId: r.batch_id || '', // 批次号：非空说明来自一次批量发放，可整批查看/撤回
@@ -1082,6 +1189,13 @@ Page({
         });
         const all = isMore ? this.data.records.concat(records) : records;
         const total = res.stats ? Number(res.stats.total) : NaN;
+        // 筛选按钮上的笔数：后端只在「全部」下一次给齐；切状态时沿用，时间、客户这些条件一变就作废
+        const scope = JSON.stringify(Object.assign({}, f, { status: '' }));
+        if (f.status === 'all' && res.stats) {
+          const st = res.stats;
+          this._statScope = scope;
+          this.setData({ statN: typeof st.unclaimed_count === 'number' ? { created: st.unclaimed_count, waiting: st.claimed_count, success: st.success_count } : null });
+        } else if (scope !== this._statScope) this.setData({ statN: null });
         this.setData({
           records: all,
           recOffset: offset + records.length,
@@ -1261,26 +1375,26 @@ Page({
   // 单号可单独复制，常用动作（撤回 / 只看此客户 / 查看本批）就在面板里
   showRecDetail(e) {
     const r = this.data.records[e.currentTarget.dataset.i];
-    if (r) this.setData({ detail: r });
+    if (r) this.setData({ detail: r, detailOn: true });
   },
-  closeDetail() { this.setData({ detail: null }); },
+  closeDetail() { this.setData({ detailOn: false }); },
   noop() {},
   // 面板里的动作：先收起面板，再复用列表行上的同一套处理
   detailRevoke() {
     const d = this.data.detail;
-    if (!d) return;
+    if (!d || !this.data.detailOn) return;
     this.closeDetail();
     this.revokeReward({ currentTarget: { dataset: { rid: d.rid, yuan: d.yuan, who: d.who } } });
   },
   detailCustomer() {
     const d = this.data.detail;
-    if (!d) return;
+    if (!d || !this.data.detailOn) return;
     this.closeDetail();
     this.filterByCustomer({ currentTarget: { dataset: { eu: d.eu, oid: d.oid, label: d.who } } });
   },
   detailBatch() {
     const d = this.data.detail;
-    if (!d) return;
+    if (!d || !this.data.detailOn) return;
     this.closeDetail();
     this.filterByBatch({ currentTarget: { dataset: { batch: d.batchId } } });
   },
@@ -1387,7 +1501,7 @@ Page({
             wecomUserid: a.wecom_userid || '',
             enabled: a.enabled !== false, // 停用的员工保留在列表里（可恢复），只是失去权限
           }));
-          this.setData({ admins });
+          this.setData({ admins, staffOn: admins.filter((a) => a.enabled).length });
         } else {
           this.setData({ staffListErr: true }); // 失败不许无感知：给可点重试的提示
         }
@@ -1400,7 +1514,7 @@ Page({
   pickRole(e) { this.setData({ newRole: e.currentTarget.dataset.role }); },
   addStaff() {
     const openid = (this.data.newOpenid || '').trim();
-    if (!openid) return this.setData({ staffMsg: '请粘贴员工的 openid' });
+    if (!openid) return this.setData({ staffMsg: '先粘贴员工的编号' });
     this.setData({ staffLoading: true, staffMsg: '' });
     call('/api/admins', 'POST', {
       openid,
@@ -1412,18 +1526,33 @@ Page({
         this.setData({ staffLoading: false });
         if (res && res.error) return this.setData({ staffMsg: res.error });
         const wasEdit = !!this.data.editingOpenid;
-        this.setData({ newOpenid: '', newName: '', newRole: 'operator', newWecomUserid: '', editingOpenid: '', staffMsg: '' });
+        this.setData({ newOpenid: '', newName: '', newRole: 'operator', newWecomUserid: '', editingOpenid: '', staffMsg: '', staffOpen: false });
         wx.showToast({ title: wasEdit ? '已保存' : '已添加', icon: 'success' });
         this.loadAdmins();
       })
       .catch((e) => this.setData({ staffLoading: false, staffMsg: '网络错误：' + (e.errMsg || e.message || '') }));
   },
+  // 一个人能做的几件事收进一颗「改」：编辑、停用或启用、移除、复制编号，各走原来的处理
+  staffMenu(e) {
+    const openid = e.currentTarget.dataset.openid;
+    const a = this.data.admins.find((x) => x.openid === openid);
+    if (!a) return;
+    const ev = (d) => ({ currentTarget: { dataset: d } });
+    const acts = [['编辑', () => this.editStaff(ev({ openid }))], ['复制编号', () => this.copyText(ev({ v: openid }))]];
+    if (!a.isMe) {
+      acts.push([a.enabled ? '停用' : '启用', () => this.toggleStaffEnabled(ev({ openid, enabled: a.enabled }))]);
+      acts.push(['移除', () => this.removeStaff(ev({ openid }))]);
+    }
+    wx.showActionSheet({ itemList: acts.map((x) => x[0]), success: (r) => acts[r.tapIndex] && acts[r.tapIndex][1](), fail() {} });
+  },
+  openStaff() { this.cancelEditStaff(); this.setData({ staffOpen: true }); },
   // 就地编辑：把该员工资料填回表单，保存即覆盖（改名/改企微账号/改角色不再需要删了重加）
   editStaff(e) {
     const openid = e.currentTarget.dataset.openid;
     const a = this.data.admins.find((x) => x.openid === openid);
     if (!a) return;
     this.setData({
+      staffOpen: true,
       editingOpenid: openid,
       newOpenid: openid,
       newName: a.name === '（未命名）' ? '' : a.name,
@@ -1434,7 +1563,7 @@ Page({
     wx.pageScrollTo({ scrollTop: 0, duration: 200 });
   },
   cancelEditStaff() {
-    this.setData({ editingOpenid: '', newOpenid: '', newName: '', newRole: 'operator', newWecomUserid: '', staffMsg: '' });
+    this.setData({ staffOpen: false, editingOpenid: '', newOpenid: '', newName: '', newRole: 'operator', newWecomUserid: '', staffMsg: '' });
   },
   // 停用/启用：停用立即失权但保留资料与企微映射，可随时恢复；最后一个超管后端会拦
   toggleStaffEnabled(e) {

@@ -1,170 +1,134 @@
-<!-- 开屏放级联容器之外（fixed 浮层不进 .stagger-in）；只在冷启动亮（app.js onLaunch 置位）。
-     ready 绑 entryReady：令牌流程等校验接口回来、直接打开等身份落定（含出错），开屏等它到了再淡出，
-     不叠两个等待屏。不能绑 mode——链接进入时 mode 在发请求前就是 token 了 -->
-<splash ready="{{entryReady}}" />
-<view class="page stagger-in">
+<wxs src="../../view.wxs" module="v" />
+<!-- 开屏放在页面容器外面，只在冷启动亮（app.js onLaunch 置位）。
+     ready 绑 entryReady：链接进来的等校验接口回来、直接打开的等身份落定（含出错），等到了再淡出，不叠两个等待屏。
+     不能绑 mode——链接进入时 mode 在发请求前就是 token 了 -->
+<splash ready="{{entryReady}}" ground="{{v.claimGround(mode, status, tokenGone, isAdmin)}}" />
 
-  <!-- 识别中：品牌山形弧带加载动效（四条弧带由下至上逐层点亮） -->
-  <state-view wx:if="{{mode==='loading'}}" icon="spinner" title="正在为你查看奖励" desc="通常只需要一两秒" />
+<!-- 收钱：一屏一个数。底跟着状态走：没领是浅青，在路上是墨，到了是整屏标志青，领不了是白。
+     状态只认查单结果：点了确认 ≠ 到账，只有 ok 才翻青 -->
+<view class="pg g-{{v.claimGround(mode, status, tokenGone, isAdmin)}}" aria-live="polite">
 
-  <!-- 连接失败 -->
-  <state-view wx:if="{{mode==='error'}}" icon="alert" title="暂时连不上服务" desc="服务可能正在启动，点下方按钮再试一次" detail="{{message}}" btn-text="再试一次" bind:action="retry" />
+  <view class="up">
+    <!-- 还不知道是什么：和真东西一样大的骨架 -->
+    <view wx:if="{{mode==='loading' || (mode==='token' && !entryReady)}}" aria-busy="true" aria-label="正在查你的奖励">
+      <view class="skl skeleton-base sk-1"></view><view class="skl skeleton-base sk-2"></view><view class="skl skeleton-base sk-3"></view>
+    </view>
 
-  <block wx:if="{{mode==='token' || mode==='mine'}}">
-    <!-- 令牌已终结（过期/已领/已撤回）：直接给终态，不再出现可点的领取按钮 -->
-    <state-view wx:if="{{tokenGone}}" icon="alert" title="无法领取" desc="{{tokenGone}}" />
+    <block wx:elif="{{mode==='error'}}">
+      <text class="say">没连上，<text class="two">你的奖励还在</text></text>
+      <text class="sm why" wx:if="{{message}}">{{message}}</text>
+    </block>
 
-    <!-- 可信收款单：发放方 → 金额与事由 → 当前状态 → 主按钮 → 官方确认说明 → 帮助。
-         外部链接最怕"这是谁发的、为什么、钱到哪"，这三件事先讲清 -->
+    <block wx:elif="{{mode==='token' || mode==='mine'}}">
+      <!-- 链接已经用不了：过期 / 领过 / 撤回 / 无效 -->
+      <block wx:if="{{tokenGone}}">
+        <text class="who">梨响ROC</text>
+        <text class="say">{{tokenGone}}</text>
+        <text class="sm why" wx:if="{{goneNote}}">{{goneNote}}</text>
+      </block>
+      <!-- 金额没经后端核验：屏上不出现任何数字，也不给领取 -->
+      <block wx:elif="{{mode==='token' && amtUnverified}}">
+        <text class="who">梨响ROC</text>
+        <text class="say">金额还没核对上，</text><text class="say"><text class="two">连上了才能领</text></text>
+      </block>
+
+      <!-- 没到账、被撤回：钱没转出。这句最大，金额退到下面 -->
+      <block wx:elif="{{status==='dead'}}">
+        <text class="who">{{issuer ? '梨响ROC 的' + issuer : '梨响ROC'}}</text>
+        <text class="say">{{deadTitle}}</text>
+        <text class="note num">¥{{mode==='mine' ? mineAmt : amtText}}</text>
+        <text class="sm part">{{message}}</text>
+      </block>
+
+      <block wx:else>
+        <!-- 谁发的、到哪一步了 -->
+        <text class="who">{{ status==='ok' ? (claimedCount > 1 ? claimedCount + ' 笔都到账了' : '到账了') : status==='between' || status==='nextfail' ? (claimedCount + minePendCount > 1 ? '第 ' + claimedCount + ' 笔到账了' : '到账了') : status==='confirming' || status==='arriving' ? '在路上' : issuer ? '梨响ROC 的' + issuer + '发给你' : '梨响ROC 发给你' }}</text>
+        <view class="big num {{v.size(mode==='mine' ? mineAmt : amtText)}}"><text class="y">¥</text><text>{{v.whole(mode==='mine' ? mineAmt : amtText)}}</text><text class="c">{{v.cents(mode==='mine' ? mineAmt : amtText)}}</text></view>
+        <text class="note" wx:if="{{mode==='mine' ? mineRemark : remark}}">{{mode==='mine' ? mineRemark : remark}}</text>
+        <!-- 大额会拆成几笔，一笔一笔到：第几笔、已经到了多少一直看得见 -->
+        <text class="sm part" wx:if="{{mode==='mine' && claimedCount + minePendCount > 1 && status!=='ok' && status!=='between' && status!=='nextfail'}}">分 {{claimedCount + minePendCount}} 笔到，这是第 {{claimedCount + 1}} 笔{{claimedCount > 0 ? '，前面到了 ¥' + claimedYuan : ''}}</text>
+        <!-- 到账凭证：客户截一张图、员工拿单号在记录里搜，都能对上这笔。多笔时显示第一笔的单号，复制出来是全部 -->
+        <view class="slip" wx:if="{{status==='ok'}}">
+          <view class="kv"><text class="k">到微信零钱</text><text class="v num">{{receipt && receipt.time ? receipt.time : '已到'}}</text></view>
+          <view class="kv" wx:if="{{receipt}}"><text class="k">单号</text><text class="v id num" user-select="{{true}}">{{receipt.rid}}</text><button class="btn btn-secondary btn-s" hover-class="btn-hover" bindtap="copyReceipt">{{receipt.count > 1 ? '复制 ' + receipt.count + ' 个' : '复制'}}</button></view>
+        </view>
+      </block>
+    </block>
+
+    <!-- 管理员没有要领的奖励：进门先看还能发多少 -->
+    <block wx:elif="{{isAdmin}}">
+      <block wx:if="{{adminHome && adminHome.hasQuota}}">
+        <text class="who">还能发</text>
+        <view class="big num {{v.size(adminHome.remainingYuan)}}"><text class="y">{{adminHome.neg ? '−¥' : '¥'}}</text><text>{{v.whole(adminHome.remainingYuan)}}</text><text class="c">{{v.cents(adminHome.remainingYuan)}}</text></view>
+        <text class="note low" wx:if="{{adminHome.low}}">额度用完了，先充值再发</text>
+      </block>
+      <text class="say" wx:else>今天把奖励<text class="two">发给谁</text></text>
+    </block>
+
     <block wx:else>
-      <!-- ① 发放方：品牌 + 发放员工 -->
-      <view class="issuer">
-        <text class="issuer-brand">梨响ROC</text>
-        <text class="issuer-who">{{issuer ? issuer + ' 发给你' : '发给你的奖励'}}</text>
-      </view>
-
-      <!-- 奖励块：领取前 = 深青证据块（白字；块里的按钮标志青底墨字）/ 到账后 = 标志青承诺块（青面三件套：墨字 + 墨版轮印）。
-           状态以查单为准：点了确认 ≠ 到账，只有 ok 才翻青面；dead 是失败/撤回终态，留在深青不庆祝 -->
-      <view class="reward-block block {{status==='ok' ? 'field-brand' : 'block-deep'}}">
-        <!-- 到账 = 结算通知/里程碑：角落落一枚轮印（v5.5 闲章，内容固定不计数；青面上墨色），一屏一枚 -->
-        <view class="round-seal rb-seal" wx:if="{{status==='ok'}}" aria-hidden="true">
-          <view class="mark"><view class="b b1"></view><view class="b b2"></view><view class="b b3"></view><view class="b b4"></view></view>
-          <text class="n">扶摇</text><text class="r">ROC</text><text class="u">结构性复利</text>
-        </view>
-        <!-- ② 当前状态：标题就是状态；到账时前面落一个勾 -->
-        <view class="rb-label {{status==='dead' ? 'rb-label-dead' : ''}}">
-          <view class="rb-check" wx:if="{{status==='ok'}}" aria-hidden="true"></view>
-          <text>{{ status==='ok' ? (claimedCount > 1 ? '全部到账' : '已到账微信零钱') : (status==='between' || status==='nextfail') ? '本笔已到账' : (status==='confirming' || status==='arriving') ? '已确认收款 · 到账中' : status==='dead' ? deadTitle : resume ? '待确认收款' : '待领取' }}</text>
-        </view>
-        <!-- 金额（n1）：链接金额没经后端核验（校验接口不可达）时不上屏任何数字 -->
-        <view class="rb-amount" wx:if="{{mode==='token' && amtUnverified}}"><text class="rb-unverified">金额待核验</text></view>
-        <view class="rb-amount {{status==='dead' ? 'n2 rb-amount-dead' : 'n1'}}" wx:else><text class="unit">¥</text><text class="rb-num">{{ mode==='mine' ? mineAmt : amtText }}</text></view>
-        <!-- 大额拆单：一人多笔逐笔领，进度与已到账累计一直可见 -->
-        <view class="rb-multi" wx:if="{{mode==='mine' && claimedCount + minePendCount > 1 && status!=='ok'}}">第 {{claimedCount + 1}}/{{claimedCount + minePendCount}} 笔{{claimedCount > 0 ? ' · 已到账 ¥' + claimedYuan : ''}}</view>
-        <!-- 事由与去向：收款单的行表（标签 / 内容），行间线跟随所在底 -->
-        <view class="rb-meta">
-          <view class="rb-row" wx:if="{{mode==='mine' ? mineRemark : remark}}"><text class="rb-k">事由</text><text class="rb-v">{{ mode==='mine' ? mineRemark : remark }}</text></view>
-          <view class="rb-row"><text class="rb-k">到账</text><text class="rb-v">微信零钱</text></view>
-          <!-- 到账凭证：到账后多两行——到账时间、单号（可复制，员工在台账里搜这个单号就能找到这笔）。
-               单号是 32 位，单独占一行才放得下；多笔时显示第一笔的单号，标签注明共几笔，复制出来是全部单号 -->
-          <block wx:if="{{status==='ok' && receipt}}">
-            <view class="rb-row" wx:if="{{receipt.time}}"><text class="rb-k">到账时间</text><text class="rb-v num">{{receipt.time}}</text></view>
-            <view class="rb-row rb-row-copy">
-              <text class="rb-k">单号{{receipt.count > 1 ? '（共 ' + receipt.count + ' 笔，复制得到全部）' : ''}}</text>
-              <view class="rb-copy" bindtap="copyReceipt" hover-class="is-press" aria-role="button" aria-label="复制单号"><text class="rb-copy-t">复制</text></view>
-            </view>
-            <view class="rb-rid"><text class="num" user-select="{{true}}">{{receipt.rid}}</text></view>
-          </block>
-        </view>
-
-        <!-- ③ 进度：分段进度条三步——领取 → 微信确认 → 到账。走过的和当前步的色条实心，没到的只剩轨道；
-             当前步的字加粗。颜色读所在底（深青块上白、青面上墨） -->
-        <view class="stepbar rb-steps" wx:if="{{status!=='dead' && !(mode==='token' && amtUnverified)}}" aria-hidden="true">
-          <view class="sb-i {{ (status==='idle' || status==='loading' || status==='fail') && !resume ? 'now' : 'done' }}"><view class="sb-bar"></view><text class="sb-t">领取</text></view>
-          <view class="sb-i {{ (status==='idle' || status==='loading' || status==='fail') ? (resume ? 'now' : '') : 'done' }}"><view class="sb-bar"></view><text class="sb-t">微信确认</text></view>
-          <view class="sb-i {{ (status==='ok' || status==='between' || status==='nextfail') ? 'done' : (status==='confirming' || status==='arriving') ? 'now' : '' }}"><view class="sb-bar"></view><text class="sb-t">到账</text></view>
-        </view>
-
-        <!-- ④ 主按钮（深青块上：标志青底墨字）：只在领取前/可重试时出现。金额未核验给"重新连接"；入账查询超时给"刷新到账结果"；
-             到账/失败终态不渲染按钮（青面上只许墨字/主色字，一颗禁用按钮既无动作也无合法配色） -->
-        <button wx:if="{{mode==='token' && amtUnverified}}" class="btn btn-on-deep btn-block rb-btn" hover-class="is-press" bindtap="retryToken" loading="{{verifying}}" disabled="{{verifying}}">重新连接</button>
-        <button
-          wx:elif="{{status==='idle' || status==='loading' || status==='fail'}}"
-          class="btn btn-on-deep btn-block rb-btn"
-          hover-class="is-press"
-          bindtap="{{ mode==='mine' ? 'onClaimMine' : 'onClaimToken' }}"
-          loading="{{status==='loading'}}"
-          disabled="{{status==='loading'}}"
-        >{{resume ? '继续确认收款' : '领取到微信零钱'}}</button>
-        <button wx:elif="{{status==='arriving'}}" class="btn btn-on-deep btn-block rb-btn" hover-class="is-press" bindtap="refreshArrival">刷新到账结果</button>
-        <button wx:elif="{{status==='nextfail'}}" class="btn btn-on-deep btn-block rb-btn" hover-class="is-press" bindtap="retryNext">继续领下一笔</button>
-        <view class="rb-wait" wx:elif="{{status==='confirming' || status==='between'}}" aria-label="正在处理">
-          <view class="band-spinner"><view class="band band-1"></view><view class="band band-2"></view><view class="band band-3"></view><view class="band band-4"></view></view>
-        </view>
-
-        <view class="rb-tip" wx:if="{{mode==='token' && amtUnverified}}">{{verifying ? '正在重新连接，核验金额…' : '暂时连不上服务，金额还没核验，点上方按钮再试'}}</view>
-        <view class="rb-tip" wx:elif="{{message}}">{{message}}</view>
-        <!-- ⑤ 官方确认说明：只在领取前有用；确认之后还挂着就成了过时提示 -->
-        <view class="rb-fine" wx:if="{{!amtUnverified && (status==='idle' || status==='loading' || status==='fail')}}">点领取后弹出微信官方「确认收款」，确认后转入微信零钱</view>
-      </view>
-
-      <!-- ⑥ 帮助：按状态给一句下一步 -->
-      <view class="help">{{ status==='ok' ? '可在微信「我 › 服务 › 钱包 › 零钱」查看这笔入账' : (status==='confirming' || status==='arriving' || status==='between') ? '微信入账通常几秒到几分钟，可下拉刷新，或稍后重新打开本页查看' : '对这笔奖励有疑问，请联系' + (issuer || '给你发奖励的员工') }}</view>
-
-      <!-- 奖励提醒（白表面：一个操作）：到账之后再问（领取前不打扰）。先说为什么，客户主动点才弹系统授权。
-           勾过「总是允许」的客户点领取时已静默续上，这里直接显示已开启；勾过「总是拒绝」的直接给去设置的说明 -->
-      <view class="sub panel" wx:if="{{status==='ok' && subOn}}">
-        <view class="sub-t" wx:if="{{subState==='on'}}">已开启提醒：下一笔奖励发出时，微信会通知你{{subAlways ? '。你选了总是允许，以后每次领取会自动续上' : ''}}</view>
-        <view class="sub-t" wx:elif="{{subState==='off'}}">没有开启提醒。之后想开，点右上角「···」›「设置」›「通知管理」打开</view>
-        <block wx:else>
-          <view class="sub-t">{{subAlways ? '你选过总是允许：点下方按钮直接续上，不会再弹窗' : '下一笔奖励发出时，可以用微信服务通知提醒你（开一次，提醒一次）'}}</view>
-          <button class="btn btn-secondary btn-block sub-btn" hover-class="is-press" bindtap="askSubscribe" loading="{{subState==='saving'}}" disabled="{{subState==='saving'}}">有新奖励时提醒我</button>
-        </block>
-      </view>
-
-      <!-- 合作记录：降为一行注 -->
-      <view class="coop" wx:if="{{profile && profile.count > 0}}">合作 {{profile.count}} 次 · 累计到账 ¥{{profile.totalYuan}} · LV{{profile.lv}} {{profile.name}}{{profile.count >= 2 && profile.nextText ? ' · ' + profile.nextText : ''}}</view>
-
-      <!-- 管理员自己领奖励或打开链接时也要能回工作台（原先只有"无奖励"的首页才有入口） -->
-      <button class="btn btn-secondary btn-block admin-entry" hover-class="is-press" wx:if="{{isAdmin}}" bindtap="goAdmin">进入工作台</button>
+      <text class="say">现在没有要领的</text>
+      <text class="sm why" wx:if="{{emptyReason}}">{{emptyReason}}</text>
     </block>
-  </block>
+  </view>
 
-  <!-- 无奖励 -->
-  <block wx:if="{{mode==='empty'}}">
-    <!-- 操作端主页：进门即仪表盘——导语一句判断；深青证据块放可发额度（n1，一屏唯一）与累计发放；
-         资金异常留在出事的地方（白表面 + 危险记号）；近 24 小时是一张行表（尾值 n2）；一个主按钮 -->
-    <block wx:if="{{isAdmin}}">
-      <view class="ahome-lede">
-        <view class="lede"><view>你好，<text class="em">{{roleLabel || '管理员'}}</text>。</view><view>今天把奖励<text class="em">发给对的人</text>。</view></view>
-      </view>
+  <!-- 山：走一步亮一层，到账全亮；在路上时第三层一直在闪 -->
+  <view class="hill {{mode==='loading' || (mode==='token' && !entryReady) ? 'load' : ''}}" aria-hidden="true">
+    <view wx:for="{{[1, 2, 3, 4]}}" wx:key="*this" class="b b{{item}} {{item <= v.claimStep(mode, status, resume, tokenGone || amtUnverified) ? 'on' : item === 3 && status==='confirming' ? 'now' : ''}}"></view>
+  </view>
 
-      <view class="block block-deep ah-hero" wx:if="{{adminHome && adminHome.hasQuota}}">
-        <view class="ah-label">可发额度 · 剩余</view>
-        <view class="ah-num n1">{{adminHome.neg ? '−' : ''}}<text class="unit">¥</text>{{adminHome.remainingYuan}}</view>
-        <view class="ah-sub" wx:if="{{adminHome.low}}">额度已用尽，进工作台充值</view>
-        <view class="ah-foot" wx:if="{{adminHome.totalAllYuan}}"><text>累计发放</text><text class="num">¥{{adminHome.totalAllYuan}}</text></view>
-      </view>
+  <view class="dn">
+    <button class="btn btn-primary btn-l" hover-class="btn-hover" wx:if="{{mode==='error'}}" bindtap="retry">再试一次</button>
 
-      <!-- 资金异常主动亮出来：失败/被关闭（不含主动撤回），点击直达失败台账 -->
-      <view class="panel ah-alert" wx:if="{{adminHome && adminHome.failCount > 0}}" bindtap="goFailed" hover-class="is-press">
-        <view class="ah-alert-main">
-          <view class="ah-alert-t st st-fail">待处理异常 <text class="num">{{adminHome.failCount}}</text> 笔</view>
-          <view class="ah-alert-s">转账失败或被关闭，点击查看失败台账</view>
-        </view>
-        <view class="chev" aria-hidden="true"></view>
-      </view>
+    <block wx:elif="{{(mode==='token' || mode==='mine') && !tokenGone && (entryReady || mode==='mine')}}">
+      <button wx:if="{{mode==='token' && amtUnverified}}" class="btn btn-primary btn-l" hover-class="btn-hover" bindtap="retryToken" loading="{{verifying}}" disabled="{{verifying}}">重新连接</button>
 
-      <view class="rows ah-rows" wx:if="{{adminHome}}">
-        <view class="row ah-row"><text class="ah-k">近24小时发放</text><text class="ah-v n2">{{adminHome.todayCount || 0}} 笔</text></view>
-        <view class="row ah-row"><text class="ah-k">近24小时动账</text><text class="ah-v n2">¥{{adminHome.todayYuan || '0.00'}}</text></view>
-      </view>
+      <block wx:elif="{{status==='idle' || status==='loading' || status==='fail'}}">
+        <text class="sm msg {{status==='fail' && !resume ? 'bad' : ''}}" wx:if="{{message || resume}}">{{message || '就差微信里确认一下'}}</text>
+        <button class="btn btn-primary btn-l" hover-class="btn-hover" bindtap="{{ mode==='mine' ? 'onClaimMine' : 'onClaimToken' }}" loading="{{status==='loading'}}" disabled="{{status==='loading'}}">{{resume ? '继续确认收款' : '收到微信零钱'}}</button>
+        <text class="fine" wx:if="{{!resume}}">按下去，微信会让你再确认一次</text>
+      </block>
 
-      <button class="btn btn-primary btn-block" hover-class="is-press" bindtap="goAdmin">进入工作台</button>
-      <view class="ah-tips">定向发放 · 台账对账 · 客户等级榜</view>
-      <!-- 没记过额度时没有深青块，累计发放落成一行注 -->
-      <view class="ah-total" wx:if="{{adminHome && adminHome.totalAllYuan && !adminHome.hasQuota}}">累计发放 <text class="num">¥{{adminHome.totalAllYuan}}</text></view>
+      <text class="sm mid" wx:elif="{{status==='confirming' || status==='between'}}">{{message}}</text>
+
+      <block wx:elif="{{status==='arriving'}}">
+        <button class="btn btn-primary btn-l" hover-class="btn-hover" bindtap="refreshArrival">看看到了没有</button>
+        <text class="fine">{{message}}</text>
+      </block>
+
+      <block wx:elif="{{status==='nextfail'}}">
+        <button class="btn btn-primary btn-l" hover-class="btn-hover" bindtap="retryNext">继续领下一笔</button>
+        <text class="fine">{{message}}</text>
+      </block>
     </block>
-    <block wx:else>
-      <state-view icon="gift" title="暂时没有你的奖励" desc="{{emptyReason || '收到奖励后，打开这里即可领取'}}" />
 
-      <!-- 奖励提醒：客户主动点才弹系统授权（后端未配置模板时不显示）。和到账后的入口同一套状态 -->
-      <view class="sub panel" wx:if="{{subOn}}">
-        <view class="sub-t" wx:if="{{subState==='on'}}">已开启提醒：有新奖励时，微信会通知你{{subAlways ? '。你选了总是允许，以后每次领取会自动续上' : ''}}</view>
-        <view class="sub-t" wx:elif="{{subState==='off'}}">没有开启提醒。之后想开，点右上角「···」›「设置」›「通知管理」打开</view>
-        <block wx:else>
-          <view class="sub-t">{{subAlways ? '你选过总是允许：点下方按钮直接续上，不会再弹窗' : '有新奖励时，可以用微信服务通知提醒你（开一次，提醒一次）'}}</view>
-          <button class="btn btn-secondary btn-block sub-btn" hover-class="is-press" bindtap="askSubscribe" loading="{{subState==='saving'}}" disabled="{{subState==='saving'}}">有新奖励时提醒我</button>
-        </block>
+    <!-- 管理员首页：先看没发出去的，再看这一天 -->
+    <block wx:elif="{{mode==='empty' && isAdmin}}">
+      <view class="home g-paper" wx:if="{{adminHome}}">
+        <view class="rw" hover-class="hv" wx:if="{{adminHome.failCount > 0}}" bindtap="goFailed" aria-role="button"><view class="in f-t"><view class="dot"></view><text class="t">{{adminHome.failCount}} 笔没发出去</text></view><view class="go"></view></view>
+        <view class="rw"><view class="in"><text class="t">近 24 小时</text></view><view class="r"><text class="a num">¥{{adminHome.todayYuan || '—'}}</text><text class="d">{{adminHome.todayCount || 0}} 笔</text></view></view>
+        <view class="rw" wx:if="{{adminHome.totalAllYuan}}"><view class="in"><text class="t">一共发过</text></view><text class="a num">¥{{adminHome.totalAllYuan}}</text></view>
       </view>
-
-      <!-- 合作记录：降为一行注 -->
-      <view class="coop" wx:if="{{profile && profile.count > 0}}">合作 {{profile.count}} 次 · 累计到账 ¥{{profile.totalYuan}} · LV{{profile.lv}} {{profile.name}}{{profile.count >= 2 && profile.nextText ? ' · ' + profile.nextText : ''}}</view>
-
-      <!-- 员工开通入口：外部客户不需要看到内部开通流程，收成一行文字入口，
-           编号与复制在工作台的"你还不是发放员"页里 -->
-      <view class="textbtn staff-entry" hover-class="is-press" bindtap="goAdmin">我是员工，申请发放权限</view>
+      <button class="btn btn-primary btn-l" hover-class="btn-hover" bindtap="goAdmin">发奖励</button>
     </block>
-  </block>
 
+    <!-- 没有要领的：以前领过多少，下次来了怎么知道 -->
+    <view class="slip past" wx:elif="{{mode==='empty' && profile && profile.count > 0}}">
+      <view class="kv"><text class="k">一共领过 {{profile.count}} 笔</text><text class="v num">¥{{profile.totalYuan}}</text></view>
+      <view class="kv"><text class="k">LV{{profile.lv}} {{profile.name}}</text><text class="v">{{profile.count >= 2 ? profile.nextText : ''}}</text></view>
+    </view>
+
+    <!-- 奖励提醒：到账后和没有奖励时才问，领取前不打扰。客户点了才弹系统授权。
+         勾过「总是允许」的点领取时已经静默续上；勾过「总是拒绝」的给去设置打开的说明 -->
+    <block wx:if="{{subOn && ((status==='ok' && (mode==='token' || mode==='mine')) || (mode==='empty' && !isAdmin))}}">
+      <text class="fine" wx:if="{{subState==='on'}}">下一笔来了，微信会告诉你{{subAlways ? '，以后每次都会' : ''}}</text>
+      <text class="fine" wx:elif="{{subState==='off'}}">提醒没开。想开的话，点右上角「···」里的「设置」，再点「通知管理」</text>
+      <button wx:else class="btn btn-primary btn-l" hover-class="btn-hover" bindtap="askSubscribe" loading="{{subState==='saving'}}" disabled="{{subState==='saving'}}">下一笔来了告诉我</button>
+    </block>
+
+    <text class="fine" wx:if="{{status==='ok' && (mode==='token' || mode==='mine') && profile && profile.count > 0}}">LV{{profile.lv}} {{profile.name}}，{{profile.count >= 2 && profile.nextText ? profile.nextText : '一共领过 ¥' + profile.totalYuan}}</text>
+
+    <!-- 管理员自己来领奖励，也要回得去工作台；员工来开通的入口退到最后 -->
+    <view class="tb" wx:if="{{isAdmin && (mode==='token' || mode==='mine')}}" bindtap="goAdmin" hover-class="btn-hover" aria-role="button">去发奖励</view>
+    <view class="tb quiet" wx:if="{{mode==='empty' && !isAdmin}}" bindtap="goAdmin" hover-class="btn-hover" aria-role="button">我是员工</view>
+  </view>
 </view>

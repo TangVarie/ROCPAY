@@ -21,6 +21,7 @@ Page({
     verifying: false, // 重新连接中：金额仍未核验，按钮转圈不可点
     remark: '',
     tokenGone: '', // 非空 = 令牌已终结（过期/已领/已撤回），显示终态而不是可点的领取块
+    goneNote: '', // 终态下面那句：接下来找谁、怎么领
     // 入口数据已到齐（开屏据此淡出）：令牌流程要等 /api/claim/status 回来（成功、终态或兜底都算），
     // 直接打开要等 checkMine 落定（mine/empty/error 都算）。不能用 mode 判——mode 在发请求前就已是 token
     entryReady: false,
@@ -44,8 +45,7 @@ Page({
     claimedFen: 0, //   本次会话已到账合计（分）
     claimedYuan: '', // 同上，展示串
     profile: null, // 合作档案 { lv, name, count, totalYuan, nextText }
-    roleLabel: '', // 管理员角色名（操作端主页用）
-    // 「有新奖励时提醒我」：后端配了订阅模板才显示；只在到账后和空态由用户主动点，领取前不弹
+    // 「下一笔来了告诉我」：后端配了订阅模板才显示；只在到账后和空态由用户主动点，领取前不弹
     subOn: false,
     subState: '', // '' 未开 | saving 落库中 | on 已开启 | off 拒绝了（给去设置打开的说明，不再出按钮）
     // 到账凭证（到账后才有）：{ time 到账时间（可能为空）, rid 展示的单号（多笔时是第一笔）, all 复制用（多笔一行一个）, count 笔数 }
@@ -61,7 +61,7 @@ Page({
       // 连兜底展示都不用（旧链接还带着这两个参数，一律忽略），防"改链接把 ¥1 显示成 ¥10000"
       this.setData({ mode: 'token', token, amtText: '--', amtUnverified: false, remark: '' });
       this.checkToken();
-      this.refreshProfile(); // 顺带拉合作档案（等级卡）
+      this.refreshProfile(); // 顺带拉合作档案（等级）
       return;
     }
     // 直接打开：识别身份，看有没有属于我的定向奖励
@@ -85,13 +85,14 @@ Page({
           return;
         }
         const map = {
-          EXPIRED: '这条领取链接已过期，请联系发放员重新发送',
-          CANCELLED: '这笔奖励已被发放方撤回',
-          SUCCESS: '这笔奖励已被领取过了',
-          TARGETED: '这是定向奖励，请从员工发来的小程序卡片打开领取',
-          INVALID: '领取链接无效，请联系发放员重新发送',
+          EXPIRED: ['这条链接过期了', '请给你发奖励的员工重新发一次'],
+          CANCELLED: ['这笔奖励被撤回了', '有疑问，问给你发奖励的员工'],
+          SUCCESS: ['这笔已经领过了', ''],
+          TARGETED: ['这笔是发给指定的人的', '请从员工发来的小程序卡片打开'],
+          INVALID: ['这条链接用不了', '请给你发奖励的员工重新发一次'],
         };
-        this.setData({ tokenGone: map[res.state] || '该奖励当前不可领取', verifying: false });
+        const [tokenGone, goneNote] = map[res.state] || ['这笔奖励现在领不了', '请联系给你发奖励的员工'];
+        this.setData({ tokenGone, goneNote, verifying: false });
       })
       .catch(() => this._tokenFallback())
       .then(() => this.setData({ entryReady: true })); // 成功 / 终态 / 兜底三条路都算"到了"
@@ -170,8 +171,7 @@ Page({
         isAdmin: !!me.isAdmin,
         openid: me.openid || '',
         profile: this._profileOf(me),
-        roleLabel: me.role === 'super' ? '超级管理员' : me.role === 'operator' ? '发放员' : '',
-        subOn: !!this._subTmplId && !this._subBanned, // "有新奖励时提醒我"的开关（空态、到账后）
+        subOn: !!this._subTmplId && !this._subBanned, // "下一笔来了告诉我"的开关（空态、到账后）
       };
       this._readSubSetting();
       if (me.isAdmin) this.loadAdminHome(); // 管理员进门：拉仪表数据（额度剩余 + 近24h发放）
@@ -191,16 +191,16 @@ Page({
           minePendCount: (mine.pending && mine.pending.count) || 1,
           minePendYuan: mine.pending ? yuan(mine.pending.totalYuan) : '',
           status: 'idle',
-          message: mine.resume ? '上次确认收款未完成，点击领取继续即可到账' : '',
+          message: '',
         });
       } else {
         // 把"为什么没有奖励"讲清楚：身份没认出来（unionid 桥断了）和"确实没有待领"是两回事，
         // 不区分的话，定向发了钱、客户却以为没发（后端返回的 reason 以前被直接丢弃）
         const reasonText =
           mine && mine.reason === 'not_a_customer'
-            ? '未匹配到你的客户档案：请先添加员工的企业微信为好友，或联系发放员工核对'
+            ? '还没认出你是哪位客户。先加员工的企业微信，或者请员工核对一下'
             : mine && mine.reason === 'no_unionid'
-              ? '暂未能识别你的身份，请从员工发来的小程序卡片重新打开一次'
+              ? '还没认出你是谁。请从员工发来的小程序卡片重新打开一次'
               : '';
         this.setData({ ...base, mode: 'empty', emptyReason: reasonText });
       }
@@ -251,7 +251,7 @@ Page({
         });
       })
       .catch(() => {});
-    // 累计发放（大字报用，千分位整数）
+    // 累计发放（千分位整数）
     call('/api/rewards?limit=1', 'GET')
       .then((r) => {
         if (!r || !r.stats) return;
@@ -287,7 +287,7 @@ Page({
     if (typeof wx.requestMerchantTransfer !== 'function') {
       this.setData({
         status: 'fail',
-        message: '当前微信版本过低，无法拉起确认收款，请升级微信到最新版本后再来领取',
+        message: '你的微信版本太旧，弹不出确认收款。升级微信后再来领',
       });
       return;
     }
@@ -304,7 +304,7 @@ Page({
         // 手滑取消（errMsg 带 cancel）：保留在途凭证，再点直接重开确认页（原设计）
         if (/cancel/i.test(msg)) {
           // 转账已发起、只是确认页被关掉：这笔从"待领取"变成"待确认收款"
-          this.setData({ status: 'fail', resume: true, message: '还没确认收款，点上方按钮继续确认' });
+          this.setData({ status: 'fail', resume: true, message: '' });
           return;
         }
         // 定向领取的真失败（典型是「订单已失效」：凭证对应的转账已完成/关闭，只是确认
@@ -312,26 +312,26 @@ Page({
         // 不清的话每次点击都在重开同一张死凭证，客户被永久卡住
         if (this.data.mode === 'mine') {
           this._pendingTransfer = null;
-          this.setData({ status: 'fail', resume: false, message: '确认收款未完成（' + msg + '），已刷新状态，请稍候再点一次领取' });
+          this.setData({ status: 'fail', resume: false, message: '刚才没确认成（' + msg + '），已经刷新，再点一次' });
           setTimeout(() => this.checkMineQuiet(), 800);
           return;
         }
         // 链接领取：这张凭证是该笔在途转账唯一的重开入口——令牌可能已临期/过期，
         // 清掉后重新 POST 会被令牌校验拒绝，反而把还能确认的钱锁在外面（评审发现）。
         // 保留凭证让"再点一次"能重开；若真已失效，重新打开链接会看到明确的终态提示
-        this.setData({ status: 'fail', resume: true, message: '未完成确认收款：' + msg + '，请再点一次' });
+        this.setData({ status: 'fail', resume: true, message: '刚才没确认成（' + msg + '），再点一次' });
       },
     });
   },
 
   // 等到账：按退避间隔查单（共约 22 秒）。SUCCESS → onArrived；失败/关闭/撤回 → dead 终态 + 下一步；
-  // 一直在途 → arriving，给"刷新到账结果"，绝不提前说到账。seq 防离开页面后旧轮询还在改界面
+  // 一直在途 → arriving，给「看看到了没有」，绝不提前说到账。seq 防离开页面后旧轮询还在改界面
   _waitArrival(rid, onArrived) {
     const seq = (this._arrSeq = (this._arrSeq || 0) + 1);
     this._arrRid = rid;
     this._arrOnArrived = onArrived;
     if (!rid) return this._stillArriving(); // 拿不到单号查不了：如实说在入账，不装作到账
-    this.setData({ status: 'confirming', message: '已确认收款，正在等待到账' });
+    this.setData({ status: 'confirming', message: '一般几秒，最长几分钟' });
     const delays = [800, 1500, 2000, 3000, 4000, 5000, 6000];
     let i = 0;
     const next = () => {
@@ -353,11 +353,11 @@ Page({
             return this.setData({
               status: 'dead',
               deadTitle: '没有到账',
-              message: `原因：${r.failText || '微信没有说明具体原因'}。钱没有转出，请联系给你发奖励的员工重新发放`, // 标题已是「没有到账」
+              message: `${r.failText || '微信没有说明原因'}。钱没有转出，请给你发奖励的员工重新发一次`,
             });
           }
           if (st === 'CANCELLED' || st === 'CANCELING') {
-            return this.setData({ status: 'dead', deadTitle: '已被撤回', message: '这笔奖励已被发放方撤回，钱没有转出' });
+            return this.setData({ status: 'dead', deadTitle: '这笔被撤回了', message: '钱没有转出。有疑问，问给你发奖励的员工' });
           }
           next(); // 处理中/待确认/查不到（极短窗口）/接口报错：继续等
         })
@@ -366,7 +366,7 @@ Page({
     next();
   },
   _stillArriving() {
-    this.setData({ status: 'arriving', message: '微信正在入账，通常几秒到几分钟。稍后下拉页面或点上方按钮刷新结果' });
+    this.setData({ status: 'arriving', message: '微信还在入账，可以先关掉，过几分钟再来看' });
   },
   refreshArrival() {
     if (this.data.status !== 'arriving') return;
@@ -425,7 +425,7 @@ Page({
     }
   },
 
-  // 到账仪式：画勾淡入（CSS）+ 金额数字滚动到位（JS 更新展示值）。展示值带千分位，取数要 num() 还原
+  // 到账仪式：整屏翻青、四层山全亮（CSS）+ 金额数字滚动到位（JS 更新展示值）。展示值带千分位，取数要 num() 还原
   _celebrate(amtKey) {
     const target = num(this.data[amtKey]);
     if (!(target > 0)) return;
@@ -441,13 +441,13 @@ Page({
   },
   _tokenOk() {
     this._pendingTransfer = null;
-    this.setData({ status: 'ok', message: '', receipt: this._receiptOf() }); // 标题已是"已到账微信零钱"，提示行不再重复
+    this.setData({ status: 'ok', message: '', receipt: this._receiptOf() }); // 整屏已经翻青写着「到账了」，不再写一句
     this._buzz();
     this._celebrate('amtText');
     setTimeout(() => this.refreshProfile(), 1200); // 到账后档案(合作次数/累计)自动 +1
   },
 
-  // 「有新奖励时提醒我」：只在用户主动点时弹系统授权——领取前不打扰（那一刻客户只想领钱，
+  // 「下一笔来了告诉我」：只在用户主动点时弹系统授权——领取前不打扰（那一刻客户只想领钱，
   // 授权窗还会和微信「确认收款」半屏抢位置），到账后和空态各给一个入口。
   // 按钮上方先说清为什么要（场景 04：先说为什么，再弹授权）；拒绝了就给去设置里打开的说明，
   // 本次不再出按钮，不反复弹。一次授权 = 之后一条服务通知，所以文案写「开一次提醒一次」。
@@ -504,7 +504,7 @@ Page({
   //   accept → 不用再问：点领取时顺手静默续一次（_withSilentRenew），到账后提示「每次领取自动续上」
   //   reject，或微信「接收通知」总开关关着 → 请求也不弹窗、直接算拒绝：不放按钮，直接给去设置打开的说明
   //   ban / filter → 模板被封禁或被过滤，收起入口
-  //   没有记录（没勾过）→ 照旧：到账后由客户自己点「有新奖励时提醒我」
+  //   没有记录（没勾过）→ 照旧：到账后由客户自己点「下一笔来了告诉我」
   // 基础库太老读不到（没有 withSubscriptions）或读失败：当作没有记录，不影响别的
   _readSubSetting() {
     if (!this._subTmplId || typeof wx.getSetting !== 'function') return;
@@ -650,14 +650,14 @@ Page({
     // 后端的待领笔数只算当前池子（直连池服务期间不含企微池），本地数到 0 不代表真领完了
     this.setData({
       status: 'between',
-      message: left > 0 ? `第 ${n} 笔已到账，正在准备下一笔` : '已到账，正在核对是否还有待领奖励',
+      message: left > 0 ? '下一笔马上来' : '再看看还有没有',
     });
     setTimeout(() => this.checkMineQuiet(), 300);
   },
   // 整批完成：多笔时大数字换成本次累计，标题写清共几笔。只在后端明确"没有下一笔"时才到这
   _finishAll() {
     const n = this.data.claimedCount;
-    const patch = { status: 'ok', message: n > 1 ? `共 ${n} 笔已全部到账微信零钱` : '', receipt: this._receiptOf() };
+    const patch = { status: 'ok', message: '', receipt: this._receiptOf() };
     if (n > 1) patch.mineAmt = this.data.claimedYuan;
     this.setData(patch);
     this._buzz();
@@ -671,11 +671,11 @@ Page({
 
   // 查下一笔失败（接口报错/断网）不能当"领完了"——剩下的钱还挂着。停在"本笔已到账"，给重试
   _nextFailed() {
-    this.setData({ status: 'nextfail', message: `已到账 ${this.data.claimedCount} 笔，下一笔暂时没查到，点上方按钮再试` });
+    this.setData({ status: 'nextfail', message: '下一笔还没查到，再点一次试试' });
   },
   retryNext() {
     if (this.data.status !== 'nextfail') return;
-    this.setData({ status: 'between', message: '正在查下一笔' });
+    this.setData({ status: 'between', message: '下一笔马上来' });
     this.checkMineQuiet();
   },
 
@@ -696,7 +696,7 @@ Page({
             minePendCount: (mine.pending && mine.pending.count) || 1,
             minePendYuan: mine.pending ? yuan(mine.pending.totalYuan) : '',
             status: 'idle',
-            message: mine.resume ? '上次确认收款未完成，点击领取继续即可到账' : '',
+            message: '',
           });
         } else if (mine && !mine.error) {
           // 后端明确说没有待领了（api.js 会把 HTTP 错误体也 resolve 回来，所以要先排除 error）

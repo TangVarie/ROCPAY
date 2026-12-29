@@ -1,44 +1,26 @@
 <!doctype html>
-<!-- 分享卡封面源文件（BYWOOD 场景 08 §四「闭合面」：青面 + 一句话 + 墨版标识 + 轮印，不预览金额）。
+<!-- 分享卡封面源文件：青底、一句话、梨响的山，和小程序「到账了」那一屏是同一张脸。
      1000×800（5:4）。小程序转发卡和企微群发卡片共用这一张，由 scripts/make-cover.mjs 截图生成。
-     为什么用闭合面不用数据钩：金额每笔不同，静态图放不了；收到卡的是合作客户，本来就在等这笔奖励。
-     金额由转发标题和领取页向后端核验后展示，封面不写。 -->
+     不写金额：每笔不同，静态图放不了；金额由转发标题和领取页向后端核验后展示。
+     字体是 Noto Sans SC Black（SIL OFL 1.1），只截了这几个字内嵌在下面。改了文案要重新截，
+     截漏的字 make-cover.mjs 会报错，不会静默换成别的字体。 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<!-- 只在生成封面时用；小程序本身不加载网络字体 -->
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@700&display=block" rel="stylesheet">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; border-radius: 0; }
+  @font-face { font-family: 'Cover'; font-weight: 900; src: url(data:font/woff2;base64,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) format('woff2'); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1000px; height: 800px; overflow: hidden; }
-  body {
-    background: #7ED1CD; /* 标志青做品牌面色（palette.json screen.fieldBrand），只做底不做字 */
-    color: #1A1A1A;      /* 墨字：压标志青 9.85:1 */
-    font-family: 'PingFang SC', 'Noto Sans SC', sans-serif;
-    padding: 64px 72px 72px;
-    display: flex;
-    flex-direction: column;
-  }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; }
-  .id { font-size: 44px; font-weight: 700; letter-spacing: 0.04em; line-height: 1; }
-  /* 轮印：闲章，内容固定；青面上一律墨色；边长 ≤ 短边 8%（800 × 8% = 64px） */
-  .seal { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.14em;
-    width: 2.75em; height: 2.75em; font-size: 23px; border: 2px solid currentColor; line-height: 1; }
-  .seal svg { display: block; height: 0.5em; width: auto; fill: currentColor; }
-  .seal b { font-family: 'Songti SC', 'Noto Serif SC', serif; font-size: 0.78em; font-weight: 700; letter-spacing: 0.06em; }
-  .seal i { font-family: Georgia, 'Noto Serif', serif; font-style: normal; font-size: 0.36em; font-weight: 700; letter-spacing: 0.2em; margin-left: 0.2em; }
-  .seal small { font-size: 0.34em; letter-spacing: 0.04em; }
-  /* 一句话是主角（品牌衬线时刻）；聊天里缩到约 1/5 仍要认得出 */
-  h1 { font-family: 'Songti SC', 'Noto Serif SC', serif; font-size: 96px; font-weight: 700; line-height: 1.25; margin-top: auto; }
-  .k { font-size: 36px; color: rgba(0, 0, 0, 0.65); letter-spacing: 0.06em; margin-top: 24px; }
+  body { position: relative; background: #7ED1CD; color: #141414; font-family: 'Cover'; font-weight: 900; }
+  .id { position: absolute; left: 60px; top: 64px; font-size: 48px; line-height: 1; }
+  /* 聊天里会缩到约五分之一，这句话仍要认得出 */
+  h1 { position: absolute; left: 54px; top: 176px; font-size: 148px; font-weight: 900; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; }
+  svg { position: absolute; left: 0; bottom: 64px; width: 1000px; height: 308px; display: block; }
 </style>
 </head>
 <body>
-  <div class="top">
-    <span class="id">梨响ROC</span>
-    <span class="seal" aria-label="扶摇 ROC · 结构性复利"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292.502 90" aria-hidden="true"><path fill="currentColor" d="M67.727 34.135C32.985 45.255 0 45.001 0 45.001L0 45.001L0 51.75C0 51.75 32.855 52.048 67.502 40.949L67.502 40.949C103.083 29.553 140.552 6.749 146.251 6.749L146.251 6.749C151.956 6.749 189.472 29.567 225.076 40.975L225.076 40.975C259.694 52.066 292.502 51.75 292.502 51.75L292.502 51.75L292.502 45.001C292.502 45.001 259.826 45.36 225.309 34.291L225.309 34.291C189.665 22.865 152.058 0 146.44 0L146.44 0C140.655 0 103.273 22.756 67.727 34.135M67.313 56.789C32.182 59.782 0 58.502 0 58.502L0 58.502L0 65.251C0 65.251 32.178 66.531 67.277 63.538L67.277 63.538C97.807 60.934 130.553 54 146.251 54L146.251 54C161.942 54 194.648 60.931 225.156 63.535L225.156 63.535C260.284 66.528 292.502 65.251 292.502 65.251L292.502 65.251L292.502 58.502C292.502 58.502 260.273 59.779 225.171 56.782L225.171 56.782C194.687 54.182 162.036 47.251 146.44 47.251L146.44 47.251C130.65 47.251 97.869 54.185 67.313 56.789M0 72L0 78.749C0 78.749 135 74.251 146.251 74.251L146.251 74.251C157.502 74.251 292.502 78.749 292.502 78.749L292.502 78.749L292.502 72C292.502 72 157.502 67.502 146.44 67.502L146.44 67.502C135 67.502 0 72 0 72M0 90L292.502 90L292.502 83.251L0 83.251Z"/></svg><b>扶摇</b><i>ROC</i><small>结构性复利</small></span>
-  </div>
+  <div class="id">梨响ROC</div>
   <h1>你有一笔奖励</h1>
-  <div class="k">在微信内确认领取</div>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292.502 90" aria-hidden="true"><path fill="currentColor" d="M67.727 34.135C32.985 45.255 0 45.001 0 45.001L0 45.001L0 51.75C0 51.75 32.855 52.048 67.502 40.949L67.502 40.949C103.083 29.553 140.552 6.749 146.251 6.749L146.251 6.749C151.956 6.749 189.472 29.567 225.076 40.975L225.076 40.975C259.694 52.066 292.502 51.75 292.502 51.75L292.502 51.75L292.502 45.001C292.502 45.001 259.826 45.36 225.309 34.291L225.309 34.291C189.665 22.865 152.058 0 146.44 0L146.44 0C140.655 0 103.273 22.756 67.727 34.135M67.313 56.789C32.182 59.782 0 58.502 0 58.502L0 58.502L0 65.251C0 65.251 32.178 66.531 67.277 63.538L67.277 63.538C97.807 60.934 130.553 54 146.251 54L146.251 54C161.942 54 194.648 60.931 225.156 63.535L225.156 63.535C260.284 66.528 292.502 65.251 292.502 65.251L292.502 65.251L292.502 58.502C292.502 58.502 260.273 59.779 225.171 56.782L225.171 56.782C194.687 54.182 162.036 47.251 146.44 47.251L146.44 47.251C130.65 47.251 97.869 54.185 67.313 56.789M0 72L0 78.749C0 78.749 135 74.251 146.251 74.251L146.251 74.251C157.502 74.251 292.502 78.749 292.502 78.749L292.502 78.749L292.502 72C292.502 72 157.502 67.502 146.44 67.502L146.44 67.502C135 67.502 0 72 0 72M0 90L292.502 90L292.502 83.251L0 83.251Z"/></svg>
 </body>
 </html>

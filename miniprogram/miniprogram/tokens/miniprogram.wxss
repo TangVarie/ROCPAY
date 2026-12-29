@@ -7,26 +7,27 @@
  * DIN 字体小程序不可内置——数字用系统栈 + 加粗 + tabular（.num 类）近似。
  */
 page {
-  --color-primary: #1e5754;
-  --color-primary-dark: #16413f;
+  --color-primary: #141414;
+  --color-primary-dark: #000000;
   --color-on-primary: #ffffff; /* 主色按钮上的字（v5.7.1），深色模式翻成墨字 */
   --radius-control: 16rpx; /* 控件圆角一档（v5.9）= 8px：按钮 / 输入类 / chips */
   --radius-container: 24rpx; /* v6.3：容器一档 = 12px：卡、色块、浮层、图片；嵌一层减 8rpx；通栏的栏仍直角 */
-  --color-accent: #b8502f;
-  --color-block-primary: #1e5754;
-  --color-block-accent: #b8502f;
-  --color-tint-primary: #e3efef;
-  --color-tint-accent: #f8eae2;
+  --color-accent: #c2470f; /* 橘写字用这一档，只表示「这里要你处理」 */
+  --color-accent-mark: #ff6a2b; /* 亮橘：点、线、小块，不写字 */
+  --color-block-primary: #141414;
+  --color-block-accent: #c2470f;
+  --color-tint-primary: #e9f7f6;
+  --color-tint-accent: #fff0e8;
   --color-field-brand: #7ed1cd; /* ok: 品牌面色（v5.1）：做底不做字，块内墨字 */
-  --color-success: #00b578;
-  --color-warning: #ff8f1f;
+  --color-success: #1f9d96;
+  --color-warning: #ff6a2b;
   --color-danger: #d92b3c;
   --color-on-danger: #ffffff;
-  --color-success-deep: #006b4a; /* 徽标文字加深档（v5.7.1 起随深色模式翻转） */
-  --color-warning-deep: #995400;
+  --color-success-deep: #0b6b66; /* 徽标文字加深档（v5.7.1 起随深色模式翻转） */
+  --color-warning-deep: #a83a0b;
   --color-danger-deep: #b02330;
-  --color-bg: #f3f4f6;
-  --color-bg-secondary: #eaecef;
+  --color-bg: #f4f5f5;
+  --color-bg-secondary: #ebeded;
   --color-surface: #ffffff;
   --color-fill: rgba(0, 0, 0, 0.045);
   --color-text-dark: rgba(0, 0, 0, 0.9);
@@ -34,7 +35,7 @@ page {
   --color-text-light: rgba(0, 0, 0, 0.55);
   --color-text-faint: rgba(0, 0, 0, 0.3);
   --color-border: rgba(0, 0, 0, 0.08);
-  --color-border-strong: #e5e6eb;
+  --color-border-strong: #e3e6e6;
 
   /* 动效（v6.1 补：v6.0 只写进了 globals.css，本文件漏了；值同 DESIGN.md front matter）。
    * --ease-spring 在小程序里退回落定曲线：各端 WebView 对 linear() 支持不齐 */
@@ -57,32 +58,32 @@ page {
   /* 深色模式：逐值取自 palette.json screen.dark（v5.4.1 修：此前误写为亮色值）；
    * 主色按钮压墨字不压白字（亮青上白字仅 2.11:1）；check-design.py 的 SYNC 自本版起比对本块 */
   page {
-    --color-primary: #6ac1bd;
-    --color-primary-dark: #48a8a3;
-    --color-on-primary: #0f1318;
-    --color-accent: #d97e55;
-    --color-block-primary: #1e5754; /* 深色块底照旧主色深档，白字 */
-    --color-block-accent: #a84528;
-    --color-tint-primary: #163b39;
-    --color-tint-accent: #3d291f;
+    --color-primary: #7ed1cd;
+    --color-primary-dark: #5dbbb6;
+    --color-on-primary: #101212;
+    --color-accent: #ff8a57;
+    --color-block-primary: #2a2f2f; /* 深色模式的深色块比表面亮一档，白字 */
+    --color-block-accent: #a83a0b;
+    --color-tint-primary: #17302f;
+    --color-tint-accent: #3a2417;
     --color-field-brand: #7ed1cd; /* ok: 品牌面色两模式同值，块内墨字 */
-    --color-success: #21b183;
-    --color-warning: #ffa24d;
+    --color-success: #4fbfb8;
+    --color-warning: #ff8a57;
     --color-danger: #e8575c;
-    --color-on-danger: #0f1318;
-    --color-success-deep: #7fe0bd;
-    --color-warning-deep: #ffc38a;
+    --color-on-danger: #101212;
+    --color-success-deep: #9adfdb;
+    --color-warning-deep: #ffb08c;
     --color-danger-deep: #ff9a9e;
-    --color-bg: #0f1318;
-    --color-bg-secondary: #151a20;
-    --color-surface: #1b222b;
+    --color-bg: #101212;
+    --color-bg-secondary: #161919;
+    --color-surface: #1c2020;
     --color-fill: rgba(255,255,255,0.06);
     --color-text-dark: rgba(255,255,255,0.92);
     --color-text: rgba(255,255,255,0.70);
     --color-text-light: rgba(255,255,255,0.55);
     --color-text-faint: rgba(255,255,255,0.34);
     --color-border: rgba(255,255,255,0.10);
-    --color-border-strong: #2b3440;
+    --color-border-strong: #2e3434;
   }
 }
 
@@ -97,10 +98,10 @@ page {
 
 /* 金额/积分：tabular 数字 + 加粗（DIN 不可用时的官方近似） */
 .num { font-family: 'Helvetica Neue', sans-serif; font-variant-numeric: tabular-nums; font-weight: 600; }
-.money { color: var(--color-accent); }
+.money { color: var(--color-text-dark); }
 
 /* ---- 按钮（覆盖原生 button 样式）---- */
-.btn { border-radius: var(--radius-control); border: none; font-weight: 600; } /* v5.9：控件圆角一档，容器仍是 0 */
+.btn { border-radius: var(--radius-control); border: none; font-weight: 600; } /* v5.9 */
 .btn::after { border: none; }
 .btn-primary { background: var(--color-primary); color: var(--color-on-primary); height: 96rpx; line-height: 96rpx; font-size: 32rpx; }
 .btn-primary.btn-hover { background: var(--color-primary-dark); transform: scale(0.97); } /* v6：按下 .97（CRAFT.md §二） */
@@ -131,8 +132,8 @@ page {
 
 /* ---- 徽标：语义浅底 + 加深档文字 ---- */
 .badge { border-radius: calc(var(--radius-control) - 8rpx); display: inline-block; height: 40rpx; line-height: 40rpx; padding: 0 12rpx; font-size: 24rpx; }
-.badge-success { background: rgba(0, 181, 120, 0.1); color: var(--color-success-deep); }
-.badge-warning { background: rgba(255, 143, 31, 0.1); color: var(--color-warning-deep); }
+.badge-success { background: rgba(31, 157, 150, 0.12); color: var(--color-success-deep); }
+.badge-warning { background: rgba(255, 106, 43, 0.12); color: var(--color-warning-deep); }
 .badge-danger  { background: rgba(217, 43, 60, 0.1); color: var(--color-danger-deep); }
 
 /* ---- 「轮」的装置（2026-09-02 拍板；与 globals.css 的 round-seal / round-ruler 同规格）----
