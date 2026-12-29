@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""BYWOOD 设计系统机器闸 · v4.2（包 v6.3）
+"""BYWOOD 设计系统机器闸 · v4.3（包 v6.3.1）
 
+v4.3：随 v6.3.1 加 [WORD]——docx 在 Word 里的样子有闸可查（tools/docxcheck.py）；[MIRROR] 多比一份 docxcheck.py
 v4.2：随 v6.3 [RADIUS] 认两档——线上载体的容器 --radius-container（12px）与控件 --radius-control（8px），嵌一层减 4；文档线仍整体直角
 v4.1：随 v6.1 加 [MOTION]（CSS 默认 ease、transition: all、动画去改布局属性）；[RADIUS] 放行控件内件
       calc(var(--radius-control) - 4px)（小程序 - 8rpx，CRAFT §十二），同样不许落在容器上；[TPLVAR] 加比 tokens/ui.css。
@@ -19,7 +20,7 @@ v4.0：随 v6 只改一处——[CASE] 只看本案自己的行（修 5 条误�
     [SYNC]     四个派生文件的色值与 tokens/palette.json 是否一致
     [MIRROR]   bywood-proposal skill 里的 assets 镜像（docx-template.js / check-palette.py /
                bywood-fonts.conf）是否与本包同版——COLORS、白名单、版本戳逐值比对，
-               模板正文（头部方向说明段之外）与 fonts.conf 逐字节比对。
+               模板正文（头部方向说明段之外）、fonts.conf 与 docxcheck.py（v4.3）逐字节比对。
                自检模式下自动定位 skill 目录，或用 --mirror=<路径> 指定
     [PALETTE]  文件里出现色板外色值——六位 hex、#rgb / #rgba / #rrggbbaa、rgb() / rgba() / hsl() / hsla()
                一律归一到六位比对（v5.5.1 起；透明度不参与比对）；oklch / lab / hwb / color-mix 写法直接判不认
@@ -27,6 +28,10 @@ v4.0：随 v6 只改一处——[CASE] 只看本案自己的行（修 5 条误�
                来源行是构件的一部分；缺 = 手写版式绕过了模板，负面清单「无来源行的图」）。
                默认 FAIL，--lenient 降为提示（已交付旧版带图文档探查用）。
                模板 v5.3 内嵌的标志图形（docPr name 以 bywood- 开头）不是图，不计
+    [WORD]     docx 的 Word 端一致性（v4.3，模板 v5.9）：PDF 由 LibreOffice 出，下面四种写法在 PDF 上看不出、到 Word 里才变样——
+               段落写了 w:line 没写 w:lineRule（Word 当倍数行距，560 读成 2.33 倍）；exact 行高小于本段最大字号（Word 裁字顶）；
+               表格缺 tblInd 或 tblLayout=fixed；两张表之间没有段落（两端都会并表）。实现在 tools/docxcheck.py，本闸调同一份。
+               默认 FAIL，--lenient 降为提示（v5.8 及更早模板构建的已交付旧件探查用）
     [ROUND]    对客 docx 在讲轮（第 N 轮 / 上一轮 / 下一轮 / 轮次表）却没有轮页栏目「这一轮」时提示（v5.8 起按条件，
                没有轮次语言的文件不查）。提示级，不判 FAIL
     [MODE]     生成层（v5.8）：声明了 data-bw-role 的网页逐块核对角色的必需槽位、上限、证据的文字替代（无图降级）、
@@ -40,9 +45,10 @@ v4.0：随 v6 只改一处——[CASE] 只看本案自己的行（修 5 条误�
     [SYNTAX]   css / wxss 花括号配平（v5.4.1：多一个 } 会让小程序 @import 整份失败）
     [MOTION]   动效写法（v4.1，CRAFT §一）：CSS 默认 ease 不是选择；transition: all 不许；transition 与 @keyframes
                不动 width / height / top / left / right / bottom / margin / padding / inset——确有理由在同一行写 /* ok: 理由 */
-    [RADIUS]   容器直角、控件圆角一档（v3.5 / 包 v5.9）：border-radius 只放行 0、50% 圆形本体与 var(--radius-control)；
+    [RADIUS]   线上载体两档圆角（v6.3）：容器 var(--radius-container) 12、控件 var(--radius-control) 8，嵌一层 calc(… - 4px)；文档线整体直角。
+               border-radius 只放行 0、50% 圆形本体与这几种写法；
                字面量（含 8px 本身）与别的 var() 都不放行，整值匹配（v5.5.1）。--radius-control 的定义只许 8px（.wxss 里 16rpx），
-               不许出现第二个 --radius-* token；它写在名字像容器的选择器上（card / block / sheet / modal / toast / tag /
+               不许出现这两个之外的 --radius-* token；它写在名字像容器的选择器上（card / block / sheet / modal / toast / tag /
                badge / track / 表格 / 导航与 Tab 项 …）即 FAIL；本包的文档 / 演示 / 物料模板里出现它即 FAIL。
                选择器判断只看名字，是启发式：真有例外写 /* ok: 理由 */
     [BLUR]     backdrop-filter（毛玻璃，零豁免）
@@ -73,12 +79,18 @@ import re
 import json
 import glob
 import zipfile
+import sys as _sys   # v6.4：中文 Windows 的控制台与管道默认是 GBK，打印 ✓ ✗ 会报错退出；统一按 UTF-8 输出
+for _st in (_sys.stdout, _sys.stderr):
+    try:
+        _st.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PALETTE_PATH = os.path.join(ROOT, 'tokens', 'palette.json')
 
 WEB_EXT = {'.css', '.wxss', '.html', '.htm', '.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.wxml', '.svg'}
-SKIP_DIRS = {'node_modules', '.git', 'dist', 'build', '__pycache__', '.next', 'logo', 'reference'}  # reference/ 是冻结存档，不按现行色板扫
+SKIP_DIRS = {'node_modules', '.git', 'dist', 'build', '__pycache__', '.next', 'logo', 'reference', 'demo-v5'}  # reference/ 与 demo-v5/ 是冻结存档，不按现行色板扫（v7.0 起 demo-v5 也归这里）
 
 # 允许出现在任何文件里的中性值
 NEUTRAL = {'FFFFFF', 'FFF', '000000', '000', 'AUTO', 'TRANSPARENT'}
@@ -87,6 +99,8 @@ ALLOWED_EXTRA = {
     'FAFAFB',  # preview.html 色板演示底
     'E4E7EA',  # 模板演示用的设备外壳底（--desk），不是产品 token
     '0A0D11',  # 同上，深色档
+    '0F1318',  # 演示轨的夜底（deck-swiss）；v7.0 前也是界面深色画布
+    '1B222B',  # 同上，夜底上的块
 }
 
 # v4 版式起构件不再使用的 v3 浅调（仍在白名单，旧版文档合法；新件命中 = 用了 v3 旧模板）
@@ -96,12 +110,10 @@ LOGO_ALLOWED = {
     '7ED1CD',                                            # 标志主青（实心版）
     '6AC1BD', '78CCC9', '89DBD7', '9BEBE7', 'AEFCF8',    # 山形渐变 11 站（暖端 → 中点）
     'AFFDFC', '9BEEF5', '82DAEA', '6BC9E2', '53B9DA', '3CAAD2',
-    '1E5754',                                            # icon.svg 的方底（= brand.primary，v5.1 深青）
+    '141414',                                            # icon.svg 的山（方底是标志青）
 }
 
-V4_RETIRED_TINTS = {
-    'E3EFEF': '原表头底', 'F0F6F6': '原 callout 底', 'CFE3E4': '原强调行底', 'F6F7F9': '原斑马纹',
-}
+V4_RETIRED_TINTS = {'F4FBFA': '冻结位', 'BFE8E5': '冻结位', 'F4F5F5': '冻结位'}   # doc 节里构件不用的浅调
 
 # v5.7 · 规范文本漂移闸（[PROSE]）与退役字形闸（[GLYPH]）
 RETIRED_NAMES = ['深藏蓝', '藏蓝', '品牌红', '标志红', '钢蓝', '红杠', '蓝杠', '深蓝', '深藏青', '藏青', '双箭',
@@ -514,6 +526,14 @@ def check_mirror(p, d):
             fail('MIRROR', fc_mir, '镜像缺失（v4 起 skill 需携带字体映射）')
         elif open(fc_mir, 'rb').read() != open(fc_src, 'rb').read():
             fail('MIRROR', fc_mir, '与包侧 tools/bywood-fonts.conf 不一致——以包侧为准覆盖')
+    # docxcheck.py 镜像（v4.3）：Word 端一致性闸两边是同一份，技能离线时靠它拦
+    dc_src = os.path.join(ROOT, 'tools', 'docxcheck.py')
+    dc_mir = os.path.join(d, 'assets', 'docxcheck.py')
+    if os.path.exists(dc_src):
+        if not os.path.exists(dc_mir):
+            fail('MIRROR', dc_mir, '镜像缺失（模板 v5.9 起 skill 需携带 docxcheck.py）')
+        elif open(dc_mir, 'rb').read() != open(dc_src, 'rb').read():
+            fail('MIRROR', dc_mir, '与包侧 tools/docxcheck.py 不一致——以包侧为准覆盖')
     print(f'  · 已比对 {d}')
 
 
@@ -599,7 +619,37 @@ def scan_docx(path, allowed, strict=True):
                   + '、'.join(f'{c}（{V4_RETIRED_TINTS[c]}）' for c in sorted(tints)))
             print('    新构建的文档应使用 v4 模板（零底纹，templates/docx-template.js）；本文件若为已交付旧版则忽略本提示。')
     check_fig_sources(path, xml, strict)
+    check_word_side(path, strict)
     check_round_mark(path, xml)
+
+
+def check_word_side(path, strict=True):
+    """[WORD]（v4.3）：成品 docx 在 Word 里会不会和 PDF 不一样。四类问题的定义与实现都在 tools/docxcheck.py，
+    这里只负责调用与归并输出——同一份检查，包里和技能里各有一个入口，不维护两套判据。"""
+    import importlib.util
+    fp = os.path.join(ROOT, 'tools', 'docxcheck.py')
+    if not os.path.exists(fp):
+        warn('WORD', path, '缺 tools/docxcheck.py，Word 端一致性没查')
+        return
+    spec = importlib.util.spec_from_file_location('bw_docxcheck', fp)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    try:
+        issues = mod.check(path)
+    except Exception as e:
+        fail('WORD', path, f'docxcheck 读不了这份文件：{e}')
+        return
+    if not issues:
+        print('    Word 端一致性：行距规则、表格定位、表间段落都在')
+        return
+    label = {'line_without_rule': '行距有数值没规则（Word 当倍数行距）', 'exact_below_font': '固定行距小于字号（Word 裁字顶）',
+             'table_not_pinned': '表格没写死左缩进 / 固定列宽', 'adjacent_tables': '两张表之间没有段落'}
+    counts = {}
+    for x in issues:
+        counts[x['kind']] = counts.get(x['kind'], 0) + 1
+    msg = '；'.join(f'{label.get(k, k)} {n} 处' for k, n in sorted(counts.items())) \
+        + '——用现行 templates/docx-template.js（v5.9 起）重新构建；明细跑 python3 tools/docxcheck.py <文件>'
+    (fail if strict else warn)('WORD', path, msg)
 
 
 def check_round_mark(path, xml):
@@ -1229,7 +1279,7 @@ def check_logo(root):
 # 标志青作「面色」的合法写法（v5.1）：只许出现在 background / background-color 里，
 # 或 token 定义行 --color-field-brand。写进 color / border / stroke / fill / box-shadow = 当前景用 = 溢出。
 # 品牌面色的两种合法写法（整段声明剔除后再看剩余部分里还有没有标志青）
-RE_TEAL_FIELD = re.compile(r'(?i)(background(?:-color)?\s*:[^;{}]*|--color-field-brand\s*:[^;{}]*)')
+RE_TEAL_FIELD = re.compile(r'(?i)(background(?:-color)?\s*:[^;{}]*|--(?:color-)?(?:field-brand|field|primary|primary-light)\s*:[^;{}]*|border(?:-(?:top|left|right|bottom))?\s*:\s*(?:[4-9]|\d\d+)px\s+solid\s+#7ED1CD)')   # v7.0：深色模式的主色就是标志青，写在 token 定义里合法
 TEAL = '7ED1CD'
 
 
@@ -1239,7 +1289,7 @@ def check_teal_containment(root, targets):
     ② **品牌面色**——写在 background / background-color 或 --color-field-brand 里（做底不做字）。
     写进 color / border / stroke / fill 就是把 1.77:1 的青当前景用，照旧 FAIL。
     青面块内的文字对比由 palette.json 的 _contrastPairs 保证（墨字 9.85 / 主色字 5.06），
-    但赭石压青只有 2.81、白字压青 1.77——这两条闸门测不到，靠 DESIGN.md §二 规则 3 的用法纪律。"""
+    但橘压青只有 1.6、白字压青 1.77——这两条闸门测不到，靠 DESIGN.md §二 的用法纪律。"""
     has_teal = lambda text: any(H == TEAL for _, H in colors_in(text))   # 任何写法：hex / rgb() / hsl()
     inlined_logo = RE_INLINE_LOGO
     logo_dir = os.path.join(root, 'logo') + os.sep
@@ -1263,7 +1313,7 @@ def check_teal_containment(root, targets):
                     fields += 1
     for h in hits:
         fail('LOGO', h, '标志青 #7ED1CD 当前景用了（color / border / stroke / fill）——它只做标志图形与品牌面色（background），'
-                        '文字/线条/描边一律改用 primary #1E5754（DESIGN.md §二）')
+                        '文字、细线、描边用墨色（DESIGN.md §二）；图形面积（柱、格、山形）写 background 或 fill:var(--field)，粗线 ≥4px 可以')
     if not hits:
         print(f'  · 标志青未当前景用（品牌面色写法 {fields} 处）')
 

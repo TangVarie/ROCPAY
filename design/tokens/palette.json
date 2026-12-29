@@ -1,8 +1,8 @@
 {
   "$schema": "内部约定，非标准 JSON Schema",
   "meta": {
-    "version": "v5.1",
-    "updated": "2026-10-29",
+    "version": "v7.1",
+    "updated": "2026-12-24",
     "authority": "本文件是 BYWOOD 全轨色板的唯一事实源。四个派生文件——tokens/globals.css、tokens/miniprogram.wxss、templates/docx-template.js 的 COLORS 常量、tokens/chart-palette.py——全部从这里取值；任何一处与本文件不一致 = 构建错误，不是审美分歧。",
     "howToChange": "改色板 = 改本文件 → 同步四个派生文件 → 跑 tools/check-design.py（会逐个比对派生文件与本文件，不一致直接 FAIL）→ 更新 CHANGELOG。禁止只改派生文件。",
     "v3Decision": "v3 取消克莱因蓝 #012FA7（IKB，来自第三方 Swiss 模板的默认高亮色，非本品牌识别源），全轨统一到标志藏蓝 #235E8E。同时合并两组近似色：钢蓝 #146292 → 藏蓝 #235E8E（RGB 差 15/4/4）、旧品牌红 #E7141A → 品牌红适配档 #D9232B（差 14/15/17）。注意并入目标不是标志正红 #E5262B——那一档只给标志图形，文字线条色块都不用。回退方法见 CHANGELOG.md §回退。",
@@ -10,141 +10,148 @@
     "v5Decision": "v5 换标升级：标志由「双箭分发」（藏蓝 #235E8E + 正红 #E5262B）换为「山形」（标志青 #7ED1CD）。色板随之换届为青赭双色制：primary 藏青 #1C4F62 接『动作与结构』，accent 赭石 #B8502F 接旧品牌红的『价值与增长』全部角色；标志青隔离为仅标志图形可用（白底 1.77:1）。渐变版 Logo 整体退役。双箭图形语言退役，由山形弧带接替。三项待决已裁：(1) 警示 callout 跟 accent 走，与打法句共用赭杠，「警示｜」由区分手段升为强制前缀；(2) demo-v5 与本文件冲突时以本文件为准，demo 重刷；(3) 负面清单 #4 由「以标志为唯一基准」改写为「取值色/推导色二分 + 来源必须留痕」，本节 brand 各色的 source 字段即该制度的落地物。回退方法：brand/screen/doc/chart 四节改回 v4.0 值（见 CHANGELOG v3.0/v4.0 节）→ 同步四个派生文件 → logo/ 换回双箭原件 → 跑 check-design.py → CHANGELOG 记一笔。 【拿到标志原件后的四处修正】(a) primary 的出身更正为标志渐变冷端 #3CAAD2 的深色档，同色相同饱和，#4 的合规性由此坐实；(b) 深色模式主色由推导色 #4E94A9 换为取值色 #3CAAD2（对比 5.44→6.99），按钮文字随之由白字改墨字——v4 的白字压主色本就只有 3.42:1，是顺带修掉的旧账；(c) 渐变版 Logo 由「整体退役」改为「围栏保留」，见 DESIGN.md 负面清单 #2；(d) teal-on-light 的 ≥24px 下限撤销，改为只约束独立山形，理由见 BRAND.md §3 实测。",
     "v51Decision": "v5.1 标志青回归（2026-09-02 拍板，按业界通行做法裁决）：(1) 工作主色回到标志本体的色相——标志实心青 #7ED1CD 是 H177°，v5.0 的主色 #1C4F62 取自渐变冷端 #3CAAD2（H196°），比标志偏蓝 19°，整套产物读成「深湖蓝」而认不出标志。新主色 #1E5754 = 标志青同色相同饱和（H177° S49%）的深档（L66%→23%），白底 8.25:1，标志青压其上 4.67:1；换色相不是无障碍逼的——H177° 上同样取得到 8–9:1。(2) 标志青由「仅标志图形」放开为「标志图形 + 品牌面色（field）」：做底不做字。墨字压青 9.85:1、主色字压青 4.67:1 都过，赭石压青 2.81 不许，白字压青 1.77 不许；青面上标志用单色墨版（青山形在青面上会消失）。这正是 Tiffany 这类浅青签名色的通行用法——盒子是青的，字是黑的。docx 轨零底纹不收青面。(3) 深色模式主色由渐变冷端 #3CAAD2 换为渐变暖端 #6AC1BD（H177°，取值色），深底 8.85:1；按钮仍压墨字。(4) 图表四组标尺按新主色重推导（顺序标尺亮度等步；发散两极亮度差 21%→9%；第 3 序中青下调到 2/3 序与 3/4 序灰度可分性各约 1.2，v5.0 的 1.12 继承伤两侧配平）。(5) 命名零变更（只改值不改名，v5 namingRule 的第一次兑现）；新增 screen.*.fieldBrand 一个角色 token。回退：本节四色改回 v5.0 值 → 同步四个派生文件 → check-design.py → CHANGELOG 记一笔。",
     "v571Note": "包 v5.7.1：主色 / 危险按钮上的字收成 token（2026-10-29，Ziao 授权按设计判断定案；色值零变更）：(1) 新增 screen.*.onPrimary：亮色 #FFFFFF、深色 #0F1318——此前只写在 _darkButtonRule 的说明里，没有 token，官网 / 小程序模板与 miniprogram.wxss 的主色按钮在深色模式下都写死白字，压在亮青上只有 2.11:1；(2) 新增 screen.*.onDanger：亮色 #FFFFFF（4.82:1）、深色 #0F1318（5.28:1）——深色危险色 #E8575C 上白字只有 3.53:1，规则与主色按钮同构：深色模式下浅色填充一律压墨字。深色模式危险按钮的按下态 #C64449 压墨字 3.84:1，只持续 120ms，按状态件 3:1 线放行；(3) 不改任何已有色值、不改名；doc / brand / chart 节零变更，所以色板版本戳仍为 v5.1（skill 侧 docx 镜像不必重刷）。回退：删两个键 → 同步 globals.css / miniprogram.wxss / 模板 → check-design.py。",
-    "v6Note": "包 v6.0（2026-11-18，Ziao 授权「按你的想法来」）：色值零变更、命名零变更，所以色板版本戳仍为 v5.1、技能侧 docx 镜像不用重刷。新增 grounds 节：四种底与它们的角色（paper 判断 / tint 方法与范围 / field 承诺与识别 / deep 证据）及各自的字、线、焦点、按钮搭档；ratio 节的面积配给（品牌色 ≤25%、强调色块每屏 ≤1、两色高饱和只留品牌时刻）作废，由 DESIGN.md §二「一章一底、换底只在章节交界」接替，旧值移入 ratio._v5。回退：删 grounds 节，ratio 取 _v5 的值。"
+    "v6Note": "包 v6.0（2026-11-18，Ziao 授权「按你的想法来」）：色值零变更、命名零变更，所以色板版本戳仍为 v5.1、技能侧 docx 镜像不用重刷。新增 grounds 节：四种底与它们的角色（paper 判断 / tint 方法与范围 / field 承诺与识别 / deep 证据）及各自的字、线、焦点、按钮搭档；ratio 节的面积配给（品牌色 ≤25%、强调色块每屏 ≤1、两色高饱和只留品牌时刻）作废，由 DESIGN.md §二「一章一底、换底只在章节交界」接替，旧值移入 ratio._v5。回退：删 grounds 节，ratio 取 _v5 的值。",
+    "v70Note": "包 v7.0（2026-12-24，Ziao 在三套对比里选定第一套「看着最舒服」）：线上轨换成青 + 黑白 + 一点亮橘，只改 screen 与 grounds 两节；brand、doc、chart 三节不变，文档、PPT 与 bywood-proposal 的镜像不受影响，所以色板版本戳仍为 v5.1",
+    "v71Note": "包 v7.1（2026-12-24，Ziao：「把这套青、黑、白加亮橘也用到 PPT 和 Word」）：brand、doc、chart 三节换成和线上同一套——标志青做底、墨写字和画线、亮橘只标要看的那一处。键名不变；doc 新增 FIELD、ACCENT_MARK 两个键，brand 新增 accentMark，chart 新增 line 与 signal。深青 #1E5754、墨青 #16413F、赭石 #B8502F 一族退役，已交付的旧件不回刷。回退：三节取 v7.0 包的值 → 同步派生文件与技能镜像 → check-design.py"
   },
   "brand": {
     "logoMark": {
       "hex": "#7ED1CD",
       "name": "标志主青",
-      "role": "标志图形、授权弧带装饰，以及 v5.1 起的**品牌面色**（field）：做底不做字。青面上只放墨字 #1A1A1A（9.85:1）或主色字（4.67:1），不放赭石（2.81）、不放白字（1.77）；青面上的标志用单色墨版 horizontal-black / mark-black。白底 1.77:1 管的仍是「青作前景」：文字、线条、独立山形都不用",
+      "role": "主角：标志图形，以及所有「要你先看见」的面——PPT 封面与幕封、Word 刊头与时间条、图里要说的那一个系列、网页第一屏。只做底、做图形，不写字；上面只放墨字（10.43:1），不放橘、不放白字（1.77:1）；上面的标志用单色墨版",
       "source": "取值色 · 标志实心版主色（H177°，渐变暖端 #6AC1BD 同族）",
       "hsl": "177, 47%, 66%",
       "contrastOnWhite": 1.77,
-      "contrastOnPrimary": 4.67,
-      "inkOnField": 9.85,
-      "primaryOnField": 4.67
+      "contrastOnPrimary": 10.43,
+      "inkOnField": 10.43,
+      "primaryOnField": 10.43
     },
     "primary": {
-      "hex": "#1E5754",
-      "name": "深青",
-      "role": "品牌主色。动作与结构：主按钮、激活态、聚焦环、主数据块、H1 标题、表头、图表第一系列",
-      "source": "取值色 · 标志实心青 #7ED1CD（H177° S47%）同色相同饱和的深档（L 66%→23%）。v5.0 曾取渐变冷端 #3CAAD2（H196°）的深档 #1C4F62，比标志偏蓝 19°，v5.1 收回到标志本体色相",
-      "hsl": "177, 49%, 23%",
-      "contrastOnWhite": 8.25
+      "hex": "#141414",
+      "name": "墨",
+      "role": "写字、画线、按钮；一份 PPT 至多两页、一页网页至多一屏拿它做整面底",
+      "source": "推导色 · 词标的黑提亮一点；近中性，和标志青放在一起不发绿也不发蓝",
+      "contrastOnWhite": 18.42
     },
     "primaryDeep": {
-      "hex": "#16413F",
-      "name": "墨青",
-      "role": "按下态、深色块背景（白字）、演示轨高冲击底色。想要更强冲击就用它，不要去借外部的青",
-      "source": "推导色 · primary 明度下调一档（与 primary 对比 1.37，比照 v5.0 的 1.36 / v4 的 1.35）",
-      "contrastOnWhite": 11.28
+      "hex": "#000000",
+      "name": "墨 · 按下",
+      "role": "墨色按钮的按下态",
+      "source": "推导色 · 墨下调到底",
+      "contrastOnWhite": 21.0
     },
     "accent": {
-      "hex": "#B8502F",
-      "name": "赭石",
-      "role": "价值与增长（完整继承 v4 品牌红角色）：金额/收益数字、链接、增量 +N、强调数据块、docx 信号系统五位置（2026-09-03 在 bywood-proposal 侧由三位补为五位，v5.7 回写进包）、警示 callout（靠「警示｜」强制前缀区分）",
-      "source": "推导色 · 「山—土」调性对偶，暖土色系取白底 ≥4.5:1 的最深可用档。注：本色不是标志青的色轮互补色（那是 H357，即已退役的旧品牌红），互补论证不成立，理由以调性对偶为准",
-      "hsl": "14, 59%, 45%",
-      "contrastOnWhite": 4.97
+      "hex": "#C2470F",
+      "name": "橘 · 写字档",
+      "role": "白底、浅青底上要写成字的橘：信号数字、截图圈注的字。一页一处",
+      "source": "推导色 · accentMark 同色相下调到白底 ≥4.5:1",
+      "contrastOnWhite": 5.0
     },
     "accentDeep": {
-      "hex": "#8A3A20",
-      "name": "深赭石",
-      "role": "accent 的加深档：浅调块上的文字、徽标文字、细线强调、发散标尺赭极",
-      "source": "推导色 · accent 明度下调一档，白底 ≥7:1",
-      "hsl": "15, 62%, 33%",
-      "contrastOnWhite": 7.76
+      "hex": "#A83A0B",
+      "name": "橘 · 深档",
+      "role": "浅橘底上的文字",
+      "source": "推导色 · accent 下调一档",
+      "contrastOnWhite": 6.41
     },
     "primaryLight": {
       "hex": "#6AC1BD",
       "name": "亮青",
-      "role": "标志渐变暖端本色。深色模式主色、深底上的链接与可触元素、图表深色序第一位。白底仅 2.11:1，**亮色轨不做文字色**，只在深底与标志内部出现",
+      "role": "标志渐变暖端本色，只在标志内部出现。深色模式的主角是标志青本身",
       "source": "取值色 · 标志渐变左端（暖端）起点，H177° 与标志实心青同色相。v5.0 用的是冷端 #3CAAD2（H196°）",
       "contrastOnWhite": 2.11,
-      "contrastOnDarkBg": 8.85
+      "contrastOnDarkBg": 8.93
+    },
+    "accentMark": {
+      "hex": "#FF6A2B",
+      "name": "亮橘",
+      "role": "只表示「看这里 / 要处理」：警示杠、图里唯一一处标记、墨底上的信号数字。不铺面、不当装饰；白底上不写字",
+      "source": "推导色 · 标志青（H177°）对面的暖色，放在一起互相提亮",
+      "contrastOnWhite": 2.86
     }
   },
   "grounds": {
-    "_doc": "v6 · DESIGN.md §二：底色就是角色。组件不写自己的颜色，只读所在底的搭档。网页实现 tokens/web.css 的 .g-paper / .g-tint / .g-field / .g-deep；App 用画布 + 表面，四种底以块出现；docx 纸面只有 paper，其余三种角色写成线（scenarios/05）。",
+    "_doc": "DESIGN.md §二：底色就是角色。四种底是 白 / 浅青 / 标志青 / 墨，线上、PPT、Word 同一套；网页实现 tokens/web.css 的 .g-paper / .g-tint / .g-field / .g-deep，横版 PPT 实现在 bywood-proposal 的 assets/deck-pptx.js；Word 纸面是白，标志青只给刊头、时间条、要说的那一格",
     "paper": {
       "hex": "#FFFFFF",
-      "role": "判断：论证页、首屏、做什么、团队、案例正文",
+      "role": "骨架：大多数屏的底，让上面那件东西说话",
       "c1": "rgba(0,0,0,0.90)",
       "c2": "rgba(0,0,0,0.65)",
       "c3": "rgba(0,0,0,0.55)",
-      "line": "rgba(22,65,63,0.16)",
-      "lineStrong": "rgba(22,65,63,0.60)",
-      "focus": "#1E5754",
-      "button": "#1E5754 底 · #FFFFFF 字 · 悬停 #16413F"
+      "line": "rgba(20,20,20,0.10)",
+      "lineStrong": "rgba(20,20,20,0.60)",
+      "focus": "#141414",
+      "button": "#141414 底 · #FFFFFF 字 · 悬停 #000000"
     },
     "tint": {
-      "hex": "#E3EFEF",
-      "role": "方法与范围：怎么做、口径、适用条件、参照页",
+      "hex": "#E9F7F6",
+      "role": "退后的青：可以操作的台子、怎么做、说明",
       "c1": "rgba(0,0,0,0.90)",
       "c2": "rgba(0,0,0,0.65)",
       "c3": "rgba(0,0,0,0.55)",
-      "line": "rgba(22,65,63,0.16)",
-      "lineStrong": "rgba(22,65,63,0.60)",
-      "focus": "#1E5754",
-      "accentText": "#8A3A20（tint 上赭石 #B8502F 仅 4.23:1，写字用深赭）",
-      "button": "#1E5754 底 · #FFFFFF 字 · 悬停 #16413F"
+      "line": "rgba(20,20,20,0.10)",
+      "lineStrong": "rgba(20,20,20,0.60)",
+      "focus": "#141414",
+      "accentText": "#C2470F",
+      "button": "#141414 底 · #FFFFFF 字 · 悬停 #000000"
     },
     "field": {
       "hex": "#7ED1CD",
-      "role": "承诺与识别：效果口径、下一步、封面、闭合面、分享卡品牌面。青面三件套：青底、墨字、墨版标志",
+      "role": "主角：第一屏、正在进行的那一步、展开的那一条、做成了",
       "c1": "rgba(0,0,0,0.90)",
       "c2": "rgba(0,0,0,0.72)",
       "c3": "rgba(0,0,0,0.60)",
       "line": "rgba(0,0,0,0.14)",
       "lineStrong": "rgba(0,0,0,0.70)",
-      "focus": "#1A1A1A",
-      "button": "#16413F 底 · #FFFFFF 字 · 悬停 #1A1A1A",
-      "never": "白字 1.77:1、赭石 2.81:1、青色山形"
+      "focus": "#141414",
+      "button": "#141414 底 · #FFFFFF 字 · 悬停 #000000",
+      "never": "白字 1.77:1、橘 1.6:1"
     },
     "deep": {
-      "hex": "#16413F",
-      "role": "证据：截图托盘、案例章、数据大字、转场幕封、页脚",
+      "hex": "#141414",
+      "role": "停一下：一页至多一整屏，留给一个数或一段时间；页脚",
       "c1": "#FFFFFF",
       "c2": "rgba(255,255,255,0.72)",
       "c3": "rgba(255,255,255,0.55)",
       "line": "rgba(255,255,255,0.14)",
       "lineStrong": "rgba(255,255,255,0.50)",
       "focus": "#FFFFFF",
-      "accentText": "#D97E55，仅 ≥24px（3.79:1）；小字不用赭石，赭石只做实心编号与标记",
+      "accentText": "#FF8A57",
       "button": "#7ED1CD 底 · 墨字 · 悬停 #FFFFFF",
       "band": "判断句的青带：青底墨字"
     },
     "rules": [
-      "一章一底：章节内部不换底，证据进深青托盘，不铺横贯全宽的色带",
-      "换底只在章节交界；相邻章节不同底，同一种底不连着用两章",
-      "标志青只做底",
-      "赭石一屏一个焦点",
-      "不按面积配给品牌色"
+      "先定这一屏最重要的那件事，最大的面积和最强的颜色给它，其余退后",
+      "相邻两屏的重心换位置，也换底",
+      "标志青只做底、做图形，不写字",
+      "墨色整屏一页至多一次",
+      "亮橘只表示「这里要你处理」，不当装饰，一屏的面积不超过百分之一"
     ]
   },
   "screen": {
-    "_comment": "界面轨专用（App/H5/官网/后台/小程序）。派生文件：tokens/globals.css、tokens/miniprogram.wxss。v5.1 新增 fieldBrand（品牌面色 = 标志青）：只做底，块内墨字或主色字；每屏 ≤1 块，不与主色块相邻。包 v5.7.1 新增 onPrimary / onDanger：压在主色 / 危险色填充上的字，深色模式为墨字",
+    "_comment": "界面轨专用（App / H5 / 官网 / 后台 / 小程序），v7.0 起换成青 + 黑白 + 一点亮橘，v7.1 起文档轨也是这一套。派生文件：tokens/ui.css、globals.css、miniprogram.wxss、web.css。青 fieldBrand 当主角，可以大面积做底，块内只放墨字；墨 primary 是按钮和骨架，也是唯一的深色整屏；亮橘 accentMark 只做标记（点、线、小块），写字用 accent；橘只表示「这里要你处理」",
     "light": {
-      "primary": "#1E5754",
-      "primaryDark": "#16413F",
+      "primary": "#141414",
+      "primaryDark": "#000000",
       "onPrimary": "#FFFFFF",
-      "accent": "#B8502F",
-      "money": "#B8502F",
-      "blockPrimary": "#1E5754",
-      "blockAccent": "#B8502F",
-      "tintPrimary": "#E3EFEF",
-      "tintAccent": "#F8EAE2",
+      "accent": "#C2470F",
+      "accentMark": "#FF6A2B",
+      "money": "#141414",
+      "blockPrimary": "#141414",
+      "blockAccent": "#C2470F",
+      "tintPrimary": "#E9F7F6",
+      "tintAccent": "#FFF0E8",
       "fieldBrand": "#7ED1CD",
-      "success": "#00B578",
-      "warning": "#FF8F1F",
+      "success": "#1F9D96",
+      "warning": "#FF6A2B",
       "danger": "#D92B3C",
       "dangerDark": "#B02330",
       "onDanger": "#FFFFFF",
-      "successDeep": "#006B4A",
-      "warningDeep": "#995400",
+      "successDeep": "#0B6B66",
+      "warningDeep": "#A83A0B",
       "dangerDeep": "#B02330",
-      "bg": "#F3F4F6",
-      "bgSecondary": "#EAECEF",
+      "bg": "#F4F5F5",
+      "bgSecondary": "#EBEDED",
       "surface": "#FFFFFF",
       "fill": "rgba(0,0,0,0.045)",
       "textDark": "rgba(0,0,0,0.90)",
@@ -152,136 +159,156 @@
       "textLight": "rgba(0,0,0,0.55)",
       "textFaint": "rgba(0,0,0,0.30)",
       "border": "rgba(0,0,0,0.08)",
-      "borderStrong": "#E5E6EB"
+      "borderStrong": "#E3E6E6"
     },
     "dark": {
-      "primary": "#6AC1BD",
-      "primaryDark": "#48A8A3",
-      "onPrimary": "#0F1318",
-      "accent": "#D97E55",
-      "money": "#D97E55",
-      "blockPrimary": "#1E5754",
-      "blockAccent": "#A84528",
-      "tintPrimary": "#163B39",
-      "tintAccent": "#3D291F",
+      "primary": "#7ED1CD",
+      "primaryDark": "#5DBBB6",
+      "onPrimary": "#101212",
+      "accent": "#FF8A57",
+      "accentMark": "#FF6A2B",
+      "money": "#F2F4F4",
+      "blockPrimary": "#2A2F2F",
+      "blockAccent": "#A83A0B",
+      "tintPrimary": "#17302F",
+      "tintAccent": "#3A2417",
       "fieldBrand": "#7ED1CD",
-      "success": "#21B183",
-      "warning": "#FFA24D",
+      "success": "#4FBFB8",
+      "warning": "#FF8A57",
       "danger": "#E8575C",
       "dangerDark": "#C64449",
-      "onDanger": "#0F1318",
-      "successDeep": "#7FE0BD",
-      "warningDeep": "#FFC38A",
+      "onDanger": "#101212",
+      "successDeep": "#9ADFDB",
+      "warningDeep": "#FFB08C",
       "dangerDeep": "#FF9A9E",
-      "bg": "#0F1318",
-      "bgSecondary": "#151A20",
-      "surface": "#1B222B",
+      "bg": "#101212",
+      "bgSecondary": "#161919",
+      "surface": "#1C2020",
       "fill": "rgba(255,255,255,0.06)",
       "textDark": "rgba(255,255,255,0.92)",
       "text": "rgba(255,255,255,0.70)",
       "textLight": "rgba(255,255,255,0.55)",
       "textFaint": "rgba(255,255,255,0.34)",
       "border": "rgba(255,255,255,0.10)",
-      "borderStrong": "#2B3440"
+      "borderStrong": "#2E3434"
     },
-    "_darkButtonRule": "深色模式主色按钮与危险按钮压墨字（onPrimary / onDanger = bg #0F1318）不压白字：亮青上白字仅 2.11:1、深色危险色上白字仅 3.53:1；墨字分别为 8.85:1、5.28:1（包 v5.7.1 收成 token）"
+    "_darkButtonRule": "深色模式主色按钮是标志青，压墨字 onPrimary；危险按钮同样压墨字 onDanger"
   },
   "doc": {
-    "_comment": "文档轨专用（对客 docx / pptx）。派生文件：templates/docx-template.js 的 COLORS 常量。docx 色板白名单 = 本节全部值 + FFFFFF/000000/auto，宽度恒为 10 色。v5：BLUE→PRIMARY、RED→ACCENT、SKY_*→TINT_*（键名去色相化，见 meta.namingRule）。不新增赭石浅调位——doc 轨自 v4 起零底纹，没有构件会用它，也没有旧件需要它合法。 v5.1：主色换值不换名；标志青面色不进 docx 白名单（纸面零底纹）。",
-    "PRIMARY": "1E5754",
-    "PRIMARY_DEEP": "16413F",
-    "ACCENT": "B8502F",
-    "INK": "1A1A1A",
+    "_comment": "文档轨专用（对客 docx / pptx）。派生文件：templates/docx-template.js 的 COLORS 常量。docx 色板白名单 = 本节全部值 + FFFFFF/000000/auto。v7.1 换成青、墨、白加亮橘；键名沿用，所以 PRIMARY、PRIMARY_DEEP、INK 现在是同一个墨色：前两个管线和结构，后一个管字，换色时还能分开动",
+    "PRIMARY": "141414",
+    "PRIMARY_DEEP": "141414",
+    "FIELD": "7ED1CD",
+    "ACCENT": "C2470F",
+    "ACCENT_MARK": "FF6A2B",
+    "INK": "141414",
     "GREY": "6B6B6B",
-    "LINE": "D8DEE4",
-    "TINT_050": "F0F6F6",
-    "TINT_100": "E3EFEF",
-    "TINT_200": "CFE3E4",
-    "ZEBRA": "F6F7F9",
-    "ACCENT_ON_DEEP": "D97E55",
+    "LINE": "DDE1E1",
+    "TINT_050": "F4FBFA",
+    "TINT_100": "E9F7F6",
+    "TINT_200": "BFE8E5",
+    "ZEBRA": "F4F5F5",
+    "ACCENT_ON_DEEP": "FF8A57",
     "_roles": {
-      "PRIMARY": "H1 章号 + 粗规则线 + 表顶线与图顶线 + H2 编号 + 图题编号 + 次级引用杠 + 页眉页脚细节（白底 8.25:1）",
-      "PRIMARY_DEEP": "深色块底（白字）备用档，v5 无 docx 构件使用，留给演示轨满版底",
-      "ACCENT": "赭＝信号系统（继承 v4 红＝信号系统，2026-09-03 由三位扩为五位）：首页信息行底线 + 打法句 / 警示赭杠 + 每页 ≤1 处信号数字 + 截图圈注 + 图内唯一强调项，正文页恰好一处。警示与打法共用赭杠，靠「警示｜」强制前缀区分——赭石的内在警示语义弱于红，前缀是必写项不是可选项",
-      "INK": "正文与 H2（不变）",
-      "GREY": "NOTE 灰注、页脚（不变）",
-      "LINE": "发丝线（不变）",
-      "TINT_050/100/200": "v4 以线代底冻结位：白名单内合法（旧件），v5 构件不使用，新件命中即提示",
-      "ZEBRA": "冻结位（不变）"
+      "PRIMARY": "墨 · 结构线：表顶线、图顶线、H1 章号、H2 编号、次级引用杠",
+      "PRIMARY_DEEP": "备用位，和 PRIMARY 同值；旧脚本引用它不报错",
+      "FIELD": "标志青 · 做底和做粗线：刊头整块、H1 上的粗线、打法句左杠、时间条、关键数字里要说的那一格、表里推荐的那一行。上面只放墨字",
+      "ACCENT": "橘写字档：表里、段落里唯一一处信号数字",
+      "ACCENT_MARK": "亮橘：警示左杠、截图圈注。只做线和标记，不写字",
+      "INK": "正文、标题",
+      "GREY": "小注、页眉页脚；只在白底上用，青底上的小字也用墨",
+      "LINE": "发丝线",
+      "TINT_100": "浅青 · 关键数字那一条的底",
+      "TINT_050/TINT_200/ZEBRA": "冻结位，构件不使用",
+      "ACCENT_ON_DEEP": "墨底上的橘字，留给横版"
     }
   },
   "chart": {
     "_comment": "横切层：界面轨图表、文档轨嵌图、演示轨图表共用同一套。派生文件：tokens/chart-palette.py（light 全取，dark 只导出 CATEGORICAL_DARK；深色只出现在界面轨的深色模式）",
     "light": {
       "categorical": [
-        "#1E5754",
-        "#B8502F",
-        "#528986",
+        "#7ED1CD",
+        "#141414",
+        "#BFE8E5",
         "#8C8C8C",
-        "#9BC5C2",
-        "#E0B3A2"
+        "#DDE1E1",
+        "#1F9D96"
       ],
+      "line": [
+        "#141414",
+        "#1F9D96",
+        "#8C8C8C"
+      ],
+      "signal": "#FF6A2B",
       "sequential": [
-        "#E3EFEF",
-        "#9ACBC9",
-        "#57A8A4",
-        "#367D79",
-        "#1E5754"
+        "#E9F7F6",
+        "#BFE8E5",
+        "#7ED1CD",
+        "#2E8F89",
+        "#141414"
       ],
       "diverging": [
-        "#8A3A20",
-        "#E0B3A2",
-        "#F3F4F6",
-        "#9BC5C2",
-        "#1E5754"
+        "#C2470F",
+        "#FFB08C",
+        "#F4F5F5",
+        "#BFE8E5",
+        "#1F9D96"
       ],
-      "grid": "#E5E6EB",
-      "axis": "#8C8C8C",
-      "label": "#1A1A1A"
+      "grid": "#E3E6E6",
+      "axis": "#6B6B6B",
+      "label": "#141414"
     },
     "dark": {
       "categorical": [
-        "#6AC1BD",
-        "#D97E55",
-        "#3E7A77",
-        "#9AA4AE",
-        "#2A5553",
-        "#7A4A38"
+        "#7ED1CD",
+        "#F2F4F4",
+        "#2F6F6B",
+        "#8F9696",
+        "#3A4040",
+        "#4FBFB8"
       ],
+      "line": [
+        "#7ED1CD",
+        "#F2F4F4",
+        "#8F9696"
+      ],
+      "signal": "#FF8A57",
       "sequential": [
-        "#163B39",
+        "#17302F",
         "#235C5A",
-        "#327B77",
-        "#439D99",
-        "#6AC1BD"
+        "#2E8F89",
+        "#5DBBB6",
+        "#9ADFDB"
       ],
       "diverging": [
-        "#D97E55",
-        "#7A4A38",
-        "#2B3440",
-        "#2A5553",
-        "#6AC1BD"
+        "#FF8A57",
+        "#7A4632",
+        "#2A2F2F",
+        "#2F6F6B",
+        "#7ED1CD"
       ],
-      "grid": "#2B3440",
-      "axis": "#9AA4AE",
+      "grid": "#2E3434",
+      "axis": "#8F9696",
       "label": "rgba(255,255,255,0.92)"
     },
     "categoricalRoles": [
-      "我方 / 主体 / 建议方向（深青）",
-      "现状 / 对照 / 增长值（赭石）",
-      "次要系列（中青）",
-      "大盘 / 行业基准（灰）",
-      "第五序（浅青，必须直接标注）",
-      "第六序（浅赭，必须直接标注）"
+      "要说的那一个 / 我方（标志青）",
+      "对照的那一个 / 现状（墨）",
+      "次要系列（浅青）",
+      "大盘、行业基准（灰）",
+      "其余（浅灰，必须直接标注）",
+      "第六序（中青，必须直接标注）"
     ],
-    "areaFillOpacity": 0.12,
+    "areaFillOpacity": 0.35,
     "rules": [
       "一种颜色跨图固定代表一个角色，全文不换所指",
-      "系列 ≥4 时颜色不再是唯一区分手段：必须叠加线型/标记形状/直接标注",
-      "文档轨（docx/PDF）柱形与堆叠图没有线型可叠，第 2/3 序与 3/4 序灰度只差约 1.2:1（v5.1 把中青下调一档，把 v5.0 的 1.12 配平到两侧各约 1.2），因此文档轨的 ≥4 序图表一律「必须直接标注」，不许用三选一兜底",
-      "禁渐变填充、禁 3D、柱体直角、面积填充只用主色 12%",
-      "空数据给空态文案，不给空坐标系",
-      "密图降噪：逐记录图默认全体大盘灰、主角深青，警示项才动赭石"
+      "先只用两种：要说的那一个标志青，其余全部浅灰；真要对照才加墨",
+      "标志青、浅青、浅灰只做柱、面、点，不做线，也不写字：图里的字一律墨或灰",
+      "线图：我方墨线加标志青面积，次线中青，大盘灰",
+      "亮橘一张图至多一处，只给要看的那一点，不给一整个系列",
+      "柱子直接标数，不靠读轴；系列 ≥4 时每个系列都直接标注",
+      "禁渐变填充、禁 3D、柱体直角",
+      "空数据给空态文案，不给空坐标系"
     ]
   },
   "_contrastPairs": [
@@ -296,12 +323,6 @@
       "fg": "brand.accent.hex",
       "bg": "#FFFFFF",
       "min": 4.5
-    },
-    {
-      "name": "深强调 on 白",
-      "fg": "brand.accentDeep.hex",
-      "bg": "#FFFFFF",
-      "min": 7.0
     },
     {
       "name": "白字 on 主色块",
@@ -319,18 +340,6 @@
       "name": "白字 on 强调块",
       "fg": "#FFFFFF",
       "bg": "brand.accent.hex",
-      "min": 4.5
-    },
-    {
-      "name": "标志青 on 深主色",
-      "fg": "brand.logoMark.hex",
-      "bg": "brand.primary.hex",
-      "min": 3.0
-    },
-    {
-      "name": "深强调 on 强调浅调",
-      "fg": "brand.accentDeep.hex",
-      "bg": "screen.light.tintAccent",
       "min": 4.5
     },
     {
@@ -354,12 +363,6 @@
     {
       "name": "深色强调 on 深底",
       "fg": "screen.dark.accent",
-      "bg": "screen.dark.bg",
-      "min": 4.5
-    },
-    {
-      "name": "深色主色 on 深底（渐变暖端本色）",
-      "fg": "brand.primaryLight.hex",
       "bg": "screen.dark.bg",
       "min": 4.5
     },
@@ -388,20 +391,8 @@
       "min": 4.5
     },
     {
-      "name": "标志青 on 深主色块（品牌时刻）",
-      "fg": "brand.logoMark.hex",
-      "bg": "brand.primaryDeep.hex",
-      "min": 3.0
-    },
-    {
       "name": "墨字 on 品牌面色（标志青作底）",
-      "fg": "#1A1A1A",
-      "bg": "brand.logoMark.hex",
-      "min": 4.5
-    },
-    {
-      "name": "主色字 on 品牌面色",
-      "fg": "brand.primary.hex",
+      "fg": "doc.INK",
       "bg": "brand.logoMark.hex",
       "min": 4.5
     },
@@ -409,6 +400,66 @@
       "name": "主色 on 主浅调（tint 上的主色字）",
       "fg": "brand.primary.hex",
       "bg": "screen.light.tintPrimary",
+      "min": 4.5
+    },
+    {
+      "name": "墨字按钮 on 白（线上）",
+      "fg": "screen.light.primary",
+      "bg": "#FFFFFF",
+      "min": 7.0
+    },
+    {
+      "name": "线上橘字 on 白",
+      "fg": "screen.light.accent",
+      "bg": "#FFFFFF",
+      "min": 4.5
+    },
+    {
+      "name": "线上橘字 on 橘浅调",
+      "fg": "screen.light.warningDeep",
+      "bg": "screen.light.tintAccent",
+      "min": 4.5
+    },
+    {
+      "name": "亮橘标记 on 墨",
+      "fg": "screen.light.accentMark",
+      "bg": "screen.light.primary",
+      "min": 3.0
+    },
+    {
+      "name": "成功字 on 青浅调",
+      "fg": "screen.light.successDeep",
+      "bg": "screen.light.tintPrimary",
+      "min": 4.5
+    },
+    {
+      "name": "墨字 on 标志青（文档）",
+      "fg": "doc.INK",
+      "bg": "doc.FIELD",
+      "min": 7.0
+    },
+    {
+      "name": "橘写字档 on 浅青",
+      "fg": "doc.ACCENT",
+      "bg": "doc.TINT_100",
+      "min": 4.5
+    },
+    {
+      "name": "亮橘 on 墨（横版信号数）",
+      "fg": "brand.accentMark.hex",
+      "bg": "brand.primary.hex",
+      "min": 4.5
+    },
+    {
+      "name": "橘深档 on 浅橘",
+      "fg": "brand.accentDeep.hex",
+      "bg": "screen.light.tintAccent",
+      "min": 4.5
+    },
+    {
+      "name": "灰注 on 白",
+      "fg": "doc.GREY",
+      "bg": "#FFFFFF",
       "min": 4.5
     }
   ],

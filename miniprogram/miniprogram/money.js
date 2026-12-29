@@ -15,4 +15,15 @@ function num(s) {
   return Number(String(s == null ? '' : s).replace(/,/g, '')) || 0;
 }
 
-module.exports = { yuan, num };
+/** 屏上键盘按一下，金额串变成什么：最多两位小数、五位整数，不合规的那一下不算数 */
+function press(v, k) {
+  const s = String(v == null ? '' : v);
+  if (k === '清空') return '';
+  if (k === '退格') return s.slice(0, -1);
+  if (k === '.' && s === '') return '0.';
+  if ((k === '0' || k === '00') && s === '0') return s;
+  const t = s === '0' && k !== '.' ? k : s === '' && k === '00' ? '0' : s + k;
+  return /^\d{0,5}(\.\d{0,2})?$/.test(t) ? t : s;
+}
+
+module.exports = { yuan, num, press };

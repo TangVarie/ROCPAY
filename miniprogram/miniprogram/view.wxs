@@ -1,0 +1,87 @@
+// 只管「怎么显示」的小函数：底色跟着状态走、大数拆成整数和小数、进度条的比例。
+// 不做任何收付款判断——那些都在页面 js 里。WXS 只认 ES5，别写 const、箭头函数、模板字符串。
+
+// 领取页：没领是浅青，在路上是墨，到了是整屏标志青，领不了和连不上是白
+function claimGround(mode, status, gone, isAdmin) {
+  if (mode === 'error') return 'paper';
+  if (mode === 'empty') return isAdmin ? 'field' : 'tint';
+  if (mode === 'loading') return 'tint';
+  if (gone || status === 'dead') return 'paper';
+  if (status === 'ok') return 'field';
+  if (status === 'confirming' || status === 'arriving' || status === 'between' || status === 'nextfail') return 'deep';
+  return 'tint';
+}
+
+// 山形亮到第几层：点过领取 1，微信里确认了 2（第 3 层在闪），到账 4
+function claimStep(mode, status, resume, gone) {
+  if ((mode !== 'token' && mode !== 'mine') || gone || status === 'dead') return 0;
+  if (status === 'ok') return 4;
+  if (status === 'between' || status === 'nextfail') return 3;
+  if (status === 'confirming' || status === 'arriving') return 2;
+  return resume ? 1 : 0;
+}
+
+// 工作台：选人是白，填金额是浅青，发完是标志青，记录是墨，客户榜是浅青，员工是白
+function adminGround(ready, loadFailed, isAdmin, tab, sendMode, step, result, reward) {
+  if (!ready || loadFailed || !isAdmin) return 'paper';
+  if (tab === 'records') return 'deep';
+  if (tab === 'rank') return 'tint';
+  if (tab === 'staff') return 'paper';
+  if (sendMode === 'quick') return reward ? 'field' : 'tint';
+  if (step === 'fill' || step === 'review') return 'tint';
+  if (step === 'result') return result && result.createdCount && !result.errors.length ? 'field' : 'paper';
+  return 'paper';
+}
+
+// 上面那块换了底，下面的名单还是安静的底：记录下面是页面灰，填金额和客户榜下面是白
+function adminPage(ground, sendMode, tab) {
+  if (ground === 'deep') return 'page';
+  if (ground === 'tint' && (tab === 'rank' || sendMode !== 'quick')) return 'paper';
+  return ground;
+}
+
+// '3,268.00' → 整数 '3,268'、小数 '.00'
+function whole(s) { return s ? ('' + s).split('.')[0] : ''; }
+function cents(s) {
+  var p = s ? ('' + s).split('.') : [];
+  return p.length > 1 ? '.' + p[1] : '';
+}
+// 位数多了换小一号，不折行
+function size(s, tight) { // tight：同一行右边还有别的字
+  var n = whole(s).length + (tight ? 1 : 0);
+  return n > 7 ? 's' : n > 5 ? 'm' : '';
+}
+
+// part 占 all 的比例，0–1，给 scaleX 用
+function ratio(part, all) {
+  var a = Number(part) || 0, b = Number(all) || 0;
+  if (b <= 0 || a <= 0) return 0;
+  return a >= b ? 1 : a / b;
+}
+
+// 头像里那个字：昵称开头可能是 emoji（两个码元），不能切半个
+function initial(name) {
+  var s = name ? '' + name : '';
+  if (!s) return '';
+  var c = s.charCodeAt(0);
+  return c >= 55296 && c <= 56319 ? s.substring(0, 2) : s.charAt(0);
+}
+
+// 超过单笔限额会拆成几笔（和 admin.js 的 _splitBillsCount 同一个结果，只用来显示）
+function bills(amount, cap) {
+  var f = Math.round((Number(amount) || 0) * 100), c = Math.round((Number(cap) || 0) * 100);
+  return f > 0 && c > 0 ? Math.ceil(f / c) : 0;
+}
+
+module.exports = {
+  claimGround: claimGround,
+  claimStep: claimStep,
+  adminGround: adminGround,
+  adminPage: adminPage,
+  whole: whole,
+  cents: cents,
+  size: size,
+  ratio: ratio,
+  initial: initial,
+  bills: bills
+};

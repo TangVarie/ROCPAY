@@ -4,6 +4,7 @@
     "state-view": "/components/state-view/state-view"
   },
   "navigationBarTitleText": "奖励工作台",
+  "navigationBarBackgroundColor": "@navPaperColor",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "@bgTxtStyle"
 }
