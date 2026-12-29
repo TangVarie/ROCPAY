@@ -126,6 +126,7 @@ DDL 见 [`db/schema.sql`](./db/schema.sql)（与 `src/db.js` 中的建表语句�
 ├── Dockerfile · package.json · .env.example
 ├── public/                # 静态：安全医生 verify 文件（根目录直达）
 ├── assets/reward-cover.png# 分享卡封面（企微群发卡片与小程序转发共用，scripts/make-cover.mjs 生成）
+├── scripts/mp-compile.cjs # 改完小程序必跑：用微信自己的编译器编一遍，再把每个状态渲染一遍（npm run mp:compile）
 ├── scripts/mp-shots.cjs   # 发版前看图：驱动微信开发者工具，把各页面各状态在模拟器里逐一截图（npm run mp:shots）
 ├── db/schema.sql          # 建表参考（启动自动建，通常不用手跑）
 ├── src/
