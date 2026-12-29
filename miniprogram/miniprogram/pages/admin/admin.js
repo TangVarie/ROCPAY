@@ -449,14 +449,15 @@ Page({
 
   onRowAmount(e) {
     const i = e.currentTarget.dataset.i;
-    const patch = { [`selected[${i}].amountYuan`]: e.detail.value };
+    // 手动改过就不能再「撤销」：撤销是整份名单退回「都一样」之前，会把刚改的一起冲掉
+    const patch = { [`selected[${i}].amountYuan`]: e.detail.value, canUndo: false };
     if (this.data.errIdx === i) { patch.errIdx = -1; patch.sendErr = ''; } // 改过就撤掉高亮
     this.setData(patch);
     this.setData(this._sum());
   },
   onRowNote(e) {
     const i = e.currentTarget.dataset.i;
-    this.setData({ [`selected[${i}].note`]: e.detail.value });
+    this.setData({ [`selected[${i}].note`]: e.detail.value, canUndo: false }); // 同上
   },
   // 点哪一行，键盘就对着哪一行
   pickRow(e) { this.setData({ at: e.currentTarget.dataset.i }); },
@@ -618,6 +619,7 @@ Page({
     const over = overFen > 0;
     this._reviewBatch = selected;
     this._reviewSnap = snap;
+    this._reviewAt = Date.now();
     this.setData({
       step: 'review',
       sendErr: '',
@@ -641,26 +643,35 @@ Page({
       },
     });
   },
+  // 复核弹层此刻开着吗。收起时内容还留着、要落完才看不见，落下去的那一下仍可能点到里面的按钮，
+  // 所以弹层里的动作都先问这一句：已经选了「回去改」，就不能再把刚才那份发出去
+  _reviewOpen() {
+    const d = this.data;
+    return d.tab === 'send' && d.sendMode === 'target' && d.step === 'review';
+  },
   confirmReview() {
-    if (this.data.loading || !this._reviewBatch) return;
+    if (this.data.loading || !this._reviewBatch || !this._reviewOpen()) return;
+    // 弹层升上来约 0.3 秒，会经过「发给 N 个人」那颗按钮的位置：手快连点两下，
+    // 第二下别落成「没看复核就发了」
+    if (Date.now() - this._reviewAt < 500) return;
     // 超出可发额度：按钮已禁用，这里再拦一次（禁用态在部分基础库上仍可能触发 tap）
     if (this.data.review && this.data.review.block) return;
     this._doSubmitBatch(this._reviewBatch, this._reviewSnap);
   },
   backFromReview() {
-    if (this.data.loading) return;
+    if (this.data.loading || !this._reviewOpen()) return;
     this.setData({ step: 'fill', sendErr: '' });
   },
   // 上次提交没收到结果、内容又改过：先去记录里看看那批到底建没建。名单和金额都留着
   goCheck() {
-    if (this.data.loading) return;
+    if (this.data.loading || !this._reviewOpen()) return;
     this.setData({ step: 'fill', sendErr: '', tab: 'records' });
     this.loadRecords();
     this.loadPeriod();
   },
   // 额度不够：去记录页，充值的输入框直接打开。名单和金额都留着，充完回来接着发
   goTopUp() {
-    if (this.data.loading) return;
+    if (this.data.loading || !this._reviewOpen()) return;
     this._quotaKey = null; // 同 openQuotaPanel：新的一次记账意图
     this.setData({ step: 'fill', sendErr: '', tab: 'records', quotaPanel: { mode: 'add', value: '' } });
     this.loadRecords();
